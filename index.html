@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0d1424">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="理財儀表板">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<script>try{ if (!JSON.parse(localStorage.getItem('fp_lock_v1')||'null')) { if (localStorage.getItem('fp_lock_skip')!=='1') document.documentElement.classList.add('locked'); } else { document.documentElement.classList.add('locked'); } }catch(e){}</script>
+<title>理財規劃儀表板</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#0b1220; color:#eef2fb; font-family:-apple-system,'PingFang TC','Noto Sans TC',sans-serif; }
+button { font-family:inherit; cursor:pointer; }
+.wrap { max-width:780px; margin:0 auto; padding:20px 16px 60px; }
+h1.app { font-size:30px; font-weight:900; }
+.appsub { color:#93a1c4; font-size:15px; margin-top:4px; }
+.toolbar { display:flex; flex-wrap:wrap; gap:10px; margin:16px 0; }
+.btn { border:none; border-radius:12px; padding:14px 20px; font-size:18px; font-weight:700; color:#fff; background:#2b4acb; }
+.btn.green { background:#30a46c; } .btn.gray { background:#3a4663; } .btn.red { background:#b03a42; }
+.btn.big { font-size:21px; padding:18px 26px; width:100%; }
+input.name-in { flex:1; min-width:150px; font-size:18px; padding:12px; border-radius:12px; background:#17213a; color:#fff; border:1px solid #263254; }
+select.client { flex:1; min-width:180px; font-size:18px; padding:12px; border-radius:12px; background:#17213a; color:#fff; border:1px solid #263254; }
+details { background:#131c31; border:1px solid #263254; border-radius:16px; margin-bottom:14px; }
+summary { padding:18px 20px; font-size:21px; font-weight:900; list-style:none; }
+summary::after { content:'＋'; float:right; color:#7dd3fc; }
+details[open] summary::after { content:'－'; }
+.fgrid { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:0 20px 20px; }
+.field label { display:block; font-size:15px; color:#93a1c4; margin-bottom:5px; }
+.field input, .field select { width:100%; font-size:19px; padding:13px 14px; border-radius:12px; border:1px solid #2a3757; background:#0e1730; color:#fff; }
+.field input[type=number] { -webkit-appearance:none; }
+.hint { grid-column:1/3; font-size:14px; color:#7787ad; }
+.memtitle { grid-column:1/3; font-size:17px; font-weight:700; color:#7dd3fc; margin-top:6px; }
+.note { background:#131c31; border:1px solid #263254; border-radius:14px; padding:14px 18px; color:#8fa0c6; font-size:14px; line-height:1.6; margin-top:16px; }
+/* ===== report pages (4:5 cards) ===== */
+#report { display:none; }
+body.show-report #report { display:block; }
+body.show-report .wrap { display:none; }
+.page { width:960px; height:1200px; overflow:hidden; margin:0 auto 20px;
+  background:linear-gradient(160deg,#0b1220 0%,#0e1830 55%,#0b1220 100%);
+  padding:38px 40px; display:flex; flex-direction:column; }
+.pill { display:inline-block; background:#2b4acb; color:#dfe7ff; font-size:19px; font-weight:700; padding:5px 16px; border-radius:999px; }
+h1 { font-size:46px; font-weight:900; margin-top:14px; }
+.sub { color:#93a1c4; font-size:22px; margin-top:8px; }
+.head { margin-bottom:22px; }
+.card { background:#17213a; border:1px solid #263254; border-radius:18px; padding:22px 24px; }
+.grid { display:grid; gap:16px; }
+.g2 { grid-template-columns:1fr 1fr; } .g3 { grid-template-columns:1fr 1fr 1fr; } .g4 { grid-template-columns:1fr 1fr 1fr 1fr; }
+.accent { border-left:8px solid; }
+.tag { display:inline-block; font-size:18px; font-weight:700; padding:4px 14px; border-radius:999px; white-space:nowrap; flex:none; }
+.t-red{background:#e5484d;color:#fff;} .t-orange{background:#f76b15;color:#fff;} .t-green{background:#30a46c;color:#fff;} .t-blue{background:#3b82f6;color:#fff;} .t-gray{background:#4a5570;color:#e2e8f8;}
+.num { font-size:46px; font-weight:900; line-height:1.1; }
+.lbl { color:#93a1c4; font-size:19px; margin-bottom:4px; }
+.sm { font-size:18px; color:#9fb0d8; line-height:1.5; }
+.mini { font-size:16px; color:#7787ad; }
+.row { display:flex; align-items:center; gap:14px; }
+.foot { margin-top:auto; background:#131c31; border:1px solid #263254; border-radius:14px; padding:14px 20px; color:#8fa0c6; font-size:17px; line-height:1.55; }
+.mark { color:#f76b15; font-weight:700; }
+.bar-wrap { background:#0e1730; border-radius:999px; height:26px; overflow:hidden; }
+.bar { height:100%; border-radius:999px; }
+.chip-circle { width:64px; height:64px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:900; color:#fff; flex:none; }
+.kv { display:flex; justify-content:space-between; align-items:baseline; padding:10px 0; border-bottom:1px dashed #2a3757; }
+.kv:last-child { border-bottom:none; }
+.stepnum { width:44px; height:44px; border-radius:12px; background:#2b4acb; color:#fff; display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:900; flex:none; }
+.arrow { color:#f5c542; font-size:30px; font-weight:900; }
+h3.sec { font-size:26px; font-weight:900; margin:18px 0 12px; color:#cdd9f5; }
+@media print {
+  body { background:#fff; }
+  .noprint { display:none !important; }
+  #report { display:block !important; }
+  .wrap { display:none !important; }
+  .page { margin:0; page-break-after:always; }
+  @page { size:960px 1200px; margin:0; }
+}
+
+#lockOverlay { display:none; position:fixed; inset:0; z-index:9999; background:#0d1424; padding:24px 16px; overflow:auto; }
+html.locked #lockOverlay { display:flex; flex-direction:column; align-items:center; }
+html.locked body { overflow:hidden; }
+.lock-card { max-width:420px; width:100%; margin:auto; text-align:center; }
+.lock-title { font-size:26px; font-weight:900; margin-bottom:8px; }
+.lock-sub { color:#93a1c4; font-size:16px; margin-bottom:18px; line-height:1.5; }
+.lock-dots { font-size:34px; letter-spacing:14px; color:#f5c542; min-height:48px; margin-bottom:14px; }
+.pad { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.pad button { border:none; border-radius:14px; background:#17213a; color:#fff; font-size:26px; font-weight:800; padding:20px 0; border:1px solid #263254; }
+.pad button:active { background:#2b4acb; }
+.pad .pad-ok { background:#30a46c; }
+.pad .pad-clr { background:#3a4663; font-size:20px; }
+.lock-msg { min-height:28px; color:#fda4af; font-size:17px; font-weight:700; margin-top:14px; }
+.lock-link { display:inline-block; margin-top:16px; color:#93a1c4; font-size:16px; text-decoration:underline; background:none; border:none; padding:12px 20px; }
+.lock-note { margin-top:22px; color:#5b6a8f; font-size:13.5px; line-height:1.6; }
+</style>
+</head>
+<body>
+<div id="lockOverlay">
+  <div class="lock-card">
+    <div class="lock-title" id="lockTitle">設定密碼鎖</div>
+    <div class="lock-sub" id="lockSub"></div>
+    <div class="lock-dots" id="lockDots"></div>
+    <div class="pad">
+      <button type="button" onclick="lockKey('1')">1</button><button type="button" onclick="lockKey('2')">2</button><button type="button" onclick="lockKey('3')">3</button>
+      <button type="button" onclick="lockKey('4')">4</button><button type="button" onclick="lockKey('5')">5</button><button type="button" onclick="lockKey('6')">6</button>
+      <button type="button" onclick="lockKey('7')">7</button><button type="button" onclick="lockKey('8')">8</button><button type="button" onclick="lockKey('9')">9</button>
+      <button type="button" class="pad-clr" onclick="lockKey('clr')">清除</button><button type="button" onclick="lockKey('0')">0</button><button type="button" class="pad-ok" onclick="lockKey('ok')">✓</button>
+    </div>
+    <div class="lock-msg" id="lockMsg"></div>
+    <button type="button" class="btn big" id="forgotBtn" onclick="forgotClear()" style="display:none; background:#8a5a2b; margin-top:18px;">清除全部資料重新開始</button>
+    <button type="button" class="lock-link" id="lockAlt1" onclick="lockAlt()"></button>
+    <div class="lock-note">密碼只存放在這台裝置上（以雜湊形式保存，沒有人看得到，也不會傳送出去）。此鎖只能防止旁人隨手開啟，無法防止有心人士直接讀取裝置資料。</div>
+  </div>
+</div>
+<div class="wrap">
+  <h1 class="app">理財規劃儀表板</h1>
+  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v4・2026-11-29）</span></div>
+
+  <div class="toolbar">
+    <select class="client" id="clientSel" onchange="loadClient()"></select>
+    <input class="name-in" id="newClientName" placeholder="新客戶名稱（可留空）"><button class="btn gray" onclick="newClient()">＋新客戶</button>
+    <button class="btn red" id="delBtn" onclick="delClient()">刪除</button>
+  </div>
+  <div class="toolbar">
+    <button class="btn gray" onclick="exportJSON()">匯出備份</button>
+    <button class="btn gray" onclick="document.getElementById('imp').click()">匯入備份</button>
+    <input type="file" id="imp" accept=".json" style="display:none" onchange="importJSON(event)">
+    <button class="btn gray" id="resetBtn" onclick="resetExample()">回復範例</button>
+    <button class="btn gray" onclick="openLockSetup()">密碼鎖</button>
+  </div>
+  <div class="toolbar">
+    <button class="btn big" id="clearBtn" onclick="clearAll()" style="background:#8a5a2b;">清空全部資料（開始新客戶）</button>
+  </div>
+  <div class="note">「清空全部資料」需連按兩次才會執行，避免誤觸；清空前請先按「匯出備份」保存目前資料。</div>
+  <div id="msg" class="note" style="display:none; border-color:#30a46c; font-weight:700;"></div>
+
+  <details open><summary>① 委託資訊</summary><div class="fgrid">
+    <div class="field"><label>客戶稱呼</label><input id="c_name" value="黃先生"></div>
+    <div class="field"><label>報告日期</label><input id="c_date" value="民國　　年　　月　　日"></div>
+    <div class="field"><label>規劃顧問</label><input id="c_advisor" value="（顧問姓名）"></div>
+    <div class="field"><label>版本</label><input id="c_ver" value="第 1 版"></div>
+  </div></details>
+
+  <details><summary>② 家庭成員</summary><div class="fgrid">
+    <div class="memtitle">本人</div>
+    <div class="field"><label>稱謂</label><input id="m1_name" value="黃先生"></div>
+    <div class="field"><label>年齡</label><input id="m1_age" type="number" inputmode="numeric" value="46"></div>
+    <div class="field"><label>職業</label><input id="m1_job" value="傳統產業公司協理"></div>
+    <div class="field"><label>年收入（萬）</label><input id="m1_inc" type="number" inputmode="decimal" value="150"></div>
+    <div class="field"><label>理財屬性</label><select id="m1_risk"><option selected>穩健型</option><option>積極型</option><option>安穩保守型</option><option>保守型</option></select></div>
+    <div class="field"><label>家計負擔比（%）</label><input id="m1_share" type="number" inputmode="numeric" value="60"></div>
+    <div class="memtitle">配偶</div>
+    <div class="field"><label>稱謂</label><input id="m2_name" value="黃太太"></div>
+    <div class="field"><label>年齡</label><input id="m2_age" type="number" inputmode="numeric" value="44"></div>
+    <div class="field"><label>職業</label><input id="m2_job" value="國中教師"></div>
+    <div class="field"><label>年收入（萬）</label><input id="m2_inc" type="number" inputmode="decimal" value="90"></div>
+    <div class="field"><label>理財屬性</label><select id="m2_risk"><option selected>安穩保守型</option><option>穩健型</option><option>積極型</option><option>保守型</option></select></div>
+    <div class="field"><label>家計負擔比（%）</label><input id="m2_share" type="number" inputmode="numeric" value="40"></div>
+    <div class="memtitle">子女 1</div>
+    <div class="field"><label>稱謂</label><input id="k1_name" value="長子"></div>
+    <div class="field"><label>年齡</label><input id="k1_age" type="number" inputmode="numeric" value="16"></div>
+    <div class="field"><label>就學階段</label><input id="k1_stage" value="高中一年級"></div>
+    <div class="field"><label>幾年後上大學</label><input id="k1_yrs" type="number" inputmode="numeric" value="2"></div>
+    <div class="memtitle">子女 2</div>
+    <div class="field"><label>稱謂</label><input id="k2_name" value="長女"></div>
+    <div class="field"><label>年齡</label><input id="k2_age" type="number" inputmode="numeric" value="12"></div>
+    <div class="field"><label>就學階段</label><input id="k2_stage" value="國小六年級"></div>
+    <div class="field"><label>幾年後上大學</label><input id="k2_yrs" type="number" inputmode="numeric" value="6"></div>
+  </div></details>
+
+  <details><summary>③ 年度收支（萬）</summary><div class="fgrid">
+    <div class="field"><label>本人薪資（含獎金）</label><input id="i_1" type="number" inputmode="decimal" value="150"></div>
+    <div class="field"><label>配偶薪資</label><input id="i_2" type="number" inputmode="decimal" value="90"></div>
+    <div class="field"><label>利息與股利（被動）</label><input id="i_3" type="number" inputmode="decimal" value="6"></div>
+    <div class="field"><label>定期定額投資（每年，列儲蓄）</label><input id="i_dca" type="number" inputmode="decimal" value="24"></div>
+    <div class="field"><label>家庭生活費</label><input id="e_live" type="number" inputmode="decimal" value="72"></div>
+    <div class="field"><label>旅遊與休閒</label><input id="e_travel" type="number" inputmode="decimal" value="15"></div>
+    <div class="field"><label>房屋貸款本息（年繳）</label><input id="e_mort" type="number" inputmode="decimal" value="36"></div>
+    <div class="field"><label>保險費（年繳合計）</label><input id="e_ins" type="number" inputmode="decimal" value="42"></div>
+    <div class="field"><label>稅負與勞健保</label><input id="e_tax" type="number" inputmode="decimal" value="28"></div>
+  </div></details>
+
+  <details><summary>④ 資產與負債（萬）</summary><div class="fgrid">
+    <div class="field"><label>現金與定存</label><input id="a_cash" type="number" inputmode="decimal" value="280"></div>
+    <div class="field"><label>股票與基金</label><input id="a_stock" type="number" inputmode="decimal" value="320"></div>
+    <div class="field"><label>投資型保單帳戶價值</label><input id="a_ilp" type="number" inputmode="decimal" value="180"></div>
+    <div class="field"><label>儲蓄險保單價值準備金</label><input id="a_save" type="number" inputmode="decimal" value="120"></div>
+    <div class="field"><label>自用住宅</label><input id="a_house" type="number" inputmode="decimal" value="950"></div>
+    <div class="field"><label>其他（汽車等）</label><input id="a_other" type="number" inputmode="decimal" value="50"></div>
+    <div class="field"><label>房屋貸款餘額</label><input id="l_mort" type="number" inputmode="decimal" value="360"></div>
+    <div class="field"><label>房貸月付（元）</label><input id="l_mortpay" type="number" inputmode="numeric" value="30000"></div>
+    <div class="field"><label>台股占金融資產比例（%）</label><input id="a_tw" type="number" inputmode="numeric" value="68"></div>
+  </div></details>
+
+  <details><summary>⑤ 保障現況（萬）</summary><div class="fgrid">
+    <div class="field"><label>本人壽險保額</label><input id="p_life1" type="number" inputmode="decimal" value="200"></div>
+    <div class="field"><label>配偶壽險保額</label><input id="p_life2" type="number" inputmode="decimal" value="0"></div>
+    <div class="field"><label>勞保給付＋可變現資產</label><input id="p_ready" type="number" inputmode="decimal" value="700"></div>
+    <div class="field"><label>每月家庭生活費</label><input id="p_monthly" type="number" inputmode="decimal" value="6"></div>
+    <div class="field"><label>子女教育費需求（合計）</label><input id="p_edu" type="number" inputmode="decimal" value="680"></div>
+    <div class="field"><label>喪葬與醫療預備</label><input id="p_funeral" type="number" inputmode="decimal" value="100"></div>
+    <div class="field"><label>保障年數（生活費）</label><input id="p_years" type="number" inputmode="numeric" value="5"></div>
+  </div></details>
+
+  <details><summary>⑥ 理財目標（萬）</summary><div class="fgrid">
+    <div class="field"><label>預備金目標（月數）</label><input id="g_em" type="number" inputmode="numeric" value="6"></div>
+    <div class="field"><label>子女1 教育金終值</label><input id="g_edu1" type="number" inputmode="decimal" value="320"></div>
+    <div class="field"><label>子女2 教育金終值</label><input id="g_edu2" type="number" inputmode="decimal" value="360"></div>
+    <div class="field"><label>退休年齡</label><input id="g_retage" type="number" inputmode="numeric" value="60"></div>
+    <div class="field"><label>退休後每月生活費（現值）</label><input id="g_retmon" type="number" inputmode="decimal" value="8"></div>
+    <div class="field"><label>退休金需求終值</label><input id="g_ret" type="number" inputmode="decimal" value="3600"></div>
+    <div class="field"><label>旅遊基金終值</label><input id="g_trav" type="number" inputmode="decimal" value="420"></div>
+    <div class="field"><label>分年贈與終值</label><input id="g_gift" type="number" inputmode="decimal" value="1000"></div>
+    <div class="field"><label>贈與準備起始（年後）</label><input id="g_giftyrs" type="number" inputmode="numeric" value="10"></div>
+    <div class="field"><label>目前每月退休提撥（元）</label><input id="g_pmnow" type="number" inputmode="numeric" value="8000"></div>
+    <div class="field"><label>建議每月退休提撥（元）</label><input id="g_pmnew" type="number" inputmode="numeric" value="28000"></div>
+  </div></details>
+
+  <details><summary>⑦ 假設與模擬結果</summary><div class="fgrid">
+    <div class="field"><label>通貨膨脹率（%）</label><input id="h_cpi" type="number" inputmode="decimal" value="2"></div>
+    <div class="field"><label>投資報酬率（%）</label><input id="h_ror" type="number" inputmode="decimal" value="4"></div>
+    <div class="field"><label>收入成長率（%）</label><input id="h_grow" type="number" inputmode="decimal" value="2"></div>
+    <div class="field"><label>規劃平均餘命（歲）</label><input id="h_life" type="number" inputmode="numeric" value="90"></div>
+    <div class="field"><label>目標達成率・維持現況（%）</label><input id="s_rate0" type="number" inputmode="numeric" value="62"></div>
+    <div class="field"><label>目標達成率・依建議（%）</label><input id="s_rate1" type="number" inputmode="numeric" value="100"></div>
+    <div class="field"><label>退休專戶累積・維持現況（萬）</label><input id="s_ret0" type="number" inputmode="decimal" value="780"></div>
+    <div class="field"><label>退休專戶累積・依建議（萬）</label><input id="s_ret1" type="number" inputmode="decimal" value="1520"></div>
+    <div class="field"><label>維持現況資金缺口出現年齡</label><input id="s_gapage" type="number" inputmode="numeric" value="72"></div>
+  </div></details>
+
+  <button class="btn green big" onclick="gen()">產生報告書</button>
+  <div class="note">資料只儲存在本機瀏覽器，不會上傳。換裝置或清除 Safari 資料前，請先按「匯出備份」。產生後可用 Safari 列印存成 PDF。</div>
+</div>
+
+<div class="noprint" id="reportBar" style="display:none; position:sticky; top:0; background:#0b1220; padding:10px; text-align:center; z-index:9; border-bottom:1px solid #263254;">
+  <button class="btn green" onclick="window.print()">列印 / 存成 PDF</button>
+  <button class="btn gray" onclick="document.body.classList.remove('show-report');document.getElementById('reportBar').style.display='none'">返回修改</button>
+</div>
+<div id="report"></div>
+<script>
+var FIELDS = ['c_name','c_date','c_advisor','c_ver','m1_name','m1_age','m1_job','m1_inc','m1_risk','m1_share','m2_name','m2_age','m2_job','m2_inc','m2_risk','m2_share','k1_name','k1_age','k1_stage','k1_yrs','k2_name','k2_age','k2_stage','k2_yrs','i_1','i_2','i_3','i_dca','e_live','e_travel','e_mort','e_ins','e_tax','a_cash','a_stock','a_ilp','a_save','a_house','a_other','l_mort','l_mortpay','a_tw','p_life1','p_life2','p_ready','p_monthly','p_edu','p_funeral','p_years','g_em','g_edu1','g_edu2','g_retage','g_retmon','g_ret','g_trav','g_gift','g_giftyrs','g_pmnow','g_pmnew','h_cpi','h_ror','h_grow','h_life','s_rate0','s_rate1','s_ret0','s_ret1','s_gapage'];
+var DEFAULTS = {};
+FIELDS.forEach(function(id){ DEFAULTS[id] = document.getElementById(id).value; });
+var LS = 'fp_dashboard_clients_v1';
+var LSM = LS + '_meta';
+function setMetaCurrent(){ try { localStorage.setItem(LSM, JSON.stringify({current: current})); } catch(e){} }
+function getMetaCurrent(){ try { return (JSON.parse(localStorage.getItem(LSM) || '{}')).current; } catch(e){ return null; } }
+var current = '黃先生家庭（範例）';
+
+var memFallback = null;
+function store(){ try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch(e){ return memFallback || {}; } }
+function saveStore(s){ memFallback = s; try { localStorage.setItem(LS, JSON.stringify(s)); } catch(e){ say('注意：這個開啟方式無法自動保存，請記得按「匯出備份」'); } }
+function collect(){ var o = {}; FIELDS.forEach(function(id){ o[id] = document.getElementById(id).value; }); return o; }
+function apply(o){ FIELDS.forEach(function(id){ if (o[id] !== undefined) document.getElementById(id).value = o[id]; }); }
+function persist(){ var s = store(); s[current] = collect(); saveStore(s); setMetaCurrent(); refreshSel(); }
+function refreshSel(){
+  var sel = document.getElementById('clientSel'); var s = store(); sel.innerHTML = '';
+  Object.keys(s).forEach(function(k){ var op = document.createElement('option'); op.value = k; op.textContent = k; if (k === current) op.selected = true; sel.appendChild(op); });
+}
+function loadClient(){ var sel = document.getElementById('clientSel'); current = sel.value; var s = store(); if (s[current]) apply(s[current]); }
+var sayTimer = null;
+function say(msg){ var d = document.getElementById('msg'); if (!d) return; d.textContent = msg; d.style.display = 'block'; clearTimeout(sayTimer); sayTimer = setTimeout(function(){ d.style.display = 'none'; }, 8000); }
+function arm(btn, text, fn){
+  if (!btn) return;
+  if (btn.dataset.arm !== '1'){
+    btn.dataset.arm = '1'; btn.dataset.orig = btn.innerHTML; btn.dataset.origBg = btn.style.background || '';
+    btn.innerHTML = text; btn.style.background = '#b03a42'; btn.style.outline = '3px solid #fff';
+    say('再按一次紅色按鈕就會執行；等 6 秒自動取消');
+    setTimeout(function(){ disarm(btn); }, 6000);
+    return;
+  }
+  disarm(btn); fn();
+}
+function disarm(btn){ if (!btn || btn.dataset.arm !== '1') return; btn.dataset.arm = '0'; btn.innerHTML = btn.dataset.orig; btn.style.background = btn.dataset.origBg; btn.style.outline = ''; }
+function newClient(){
+  var inp = document.getElementById('newClientName');
+  var name = (inp ? inp.value : '').replace(/^\s+|\s+$/g, '');
+  if (!name) name = '新客戶 ' + (Object.keys(store()).length + 1);
+  persist();
+  current = name;
+  var o = {}; FIELDS.forEach(function(id){ o[id] = ''; });
+  apply(o); persist();
+  if (inp) inp.value = '';
+  say('已建立「' + name + '」，欄位已清空，請開始輸入');
+}
+function delClient(){
+  arm(document.getElementById('delBtn'), '確定刪除「' + current + '」？再按一次', function(){
+    var s = store(); delete s[current]; saveStore(s);
+    current = Object.keys(s)[0] || '黃先生家庭（範例）';
+    if (!store()[current]) { var d = {}; d[current] = DEFAULTS; saveStore(d); }
+    apply(store()[current]); refreshSel();
+    say('已刪除');
+  });
+}
+function clearAll(){
+  arm(document.getElementById('clearBtn'), '確定清空？將清除全部欄位（請先匯出備份）', function(){
+    var o = {}; FIELDS.forEach(function(id){ o[id] = ''; });
+    apply(o); persist();
+    say('已清空全部欄位，可開始輸入新客戶資料');
+  });
+}
+function resetExample(){
+  arm(document.getElementById('resetBtn'), '確定回復範例？目前欄位將被覆蓋', function(){
+    apply(DEFAULTS); persist();
+    say('已回復範例值');
+  });
+}
+function exportJSON(){
+  persist();
+  var blob = new Blob([JSON.stringify(store(), null, 2)], {type:'application/json'});
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = '理財規劃儀表板備份.json'; a.click();
+}
+function importJSON(ev){
+  var f = ev.target.files[0]; if (!f) return;
+  var r = new FileReader();
+  r.onload = function(){
+    try { var o = JSON.parse(r.result); var s = store(); Object.keys(o).forEach(function(k){ s[k] = o[k]; }); saveStore(s);
+      current = Object.keys(o)[0]; apply(store()[current]); refreshSel(); say('匯入完成'); }
+    catch(e){ say('檔案格式不對'); }
+  };
+  r.readAsText(f);
+}
+document.addEventListener('input', function(e){ if (e.target && e.target.id && FIELDS.indexOf(e.target.id) >= 0) persist(); });
+document.addEventListener('change', function(e){ if (e.target && e.target.id && FIELDS.indexOf(e.target.id) >= 0) persist(); });
+
+function n(id){ var v = parseFloat(document.getElementById(id).value); return isNaN(v) ? 0 : v; }
+function t(id){ return document.getElementById(id).value; }
+function fmt(x, d){ if (d === undefined) d = 0; return Number(x).toLocaleString('zh-TW', {maximumFractionDigits:d, minimumFractionDigits:0}); }
+function pv(fv, yrs, r){ return fv / Math.pow(1 + r/100, yrs); }
+
+function compute(){
+  var c = {};
+  c.inc = n('i_1') + n('i_2') + n('i_3');
+  c.exp = n('e_live') + n('e_travel') + n('e_mort') + n('e_ins') + n('e_tax');
+  c.surplus = c.inc - c.exp;
+  c.surrate = c.inc > 0 ? c.surplus / c.inc * 100 : 0;
+  c.assets = n('a_cash') + n('a_stock') + n('a_ilp') + n('a_save') + n('a_house') + n('a_other');
+  c.liab = n('l_mort');
+  c.net = c.assets - c.liab;
+  c.fin = n('a_stock') + n('a_ilp') + n('a_save');
+  c.usable = c.net - n('a_house');
+  c.monExp = c.exp / 12;
+  c.emMonths = c.monExp > 0 ? n('a_cash') / c.monExp : 0;
+  c.debtRatio = c.assets > 0 ? c.liab / c.assets * 100 : 0;
+  c.mortRate = c.inc > 0 ? (n('l_mortpay') / 10000) / (c.inc / 12) * 100 : 0;
+  c.freeRate = c.exp > 0 ? n('i_3') / c.exp * 100 : 0;
+  c.need = n('p_monthly') * 12 * n('p_years') + n('p_edu') + n('l_mort') + n('p_funeral');
+  c.have = n('p_life1') + n('p_ready');
+  c.gap = Math.max(0, c.need - c.have);
+  var sh1 = n('m1_share') / 100, sh2 = n('m2_share') / 100;
+  if (sh1 + sh2 <= 0) { sh1 = 0.6; sh2 = 0.4; }
+  c.gap1 = c.gap * sh1 / (sh1 + sh2);
+  c.gap2 = c.gap * sh2 / (sh1 + sh2);
+  c.addLife = Math.ceil(c.gap1 / 50) * 50;
+  var r = n('h_ror');
+  var retYrs = Math.max(1, n('g_retage') - n('m1_age'));
+  c.retYrs = retYrs;
+  c.pvEm = c.monExp * n('g_em');
+  c.pvEdu1 = pv(n('g_edu1'), n('k1_yrs'), r);
+  c.pvEdu2 = pv(n('g_edu2'), n('k2_yrs'), r);
+  c.pvRet = pv(n('g_ret'), retYrs, r);
+  c.pvTrav = pv(n('g_trav'), retYrs, r);
+  c.pvGift = pv(n('g_gift'), n('g_giftyrs'), r);
+  c.pvSum = c.pvEm + c.pvEdu1 + c.pvEdu2 + c.pvRet + c.pvTrav + c.pvGift;
+  c.retLife = n('h_life') - n('g_retage');
+  c.pct = function(x){ return c.assets > 0 ? x / c.assets * 100 : 0; };
+  return c;
+}
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+function footBar(){
+  if (current === '黃先生家庭（範例）')
+    return '<div class="foot">本頁所有人物與數字皆為<span class="mark">虛構範例</span>，僅作為格式示範；實際交付時請置換為客戶本人資料。</div>';
+  return '<div class="foot">機密文件，僅供委託人本人閱覽。所有數值為依提供資料與假設之推估，不代表實際結果，亦非投資績效之承諾。</div>';
+}
+function gen(){
+  persist();
+  var c = compute();
+  var nm = esc(t('c_name')), cn = esc(current);
+  var R = '';
+
+  R += '<div class="page"><div style="margin-top:70px;"><span class="pill">全方位家庭理財規劃</span>'
+    + '<h1 style="font-size:64px; line-height:1.25;">家庭理財規劃<br>報告書</h1>'
+    + '<div class="sub" style="font-size:26px; margin-top:14px;">圖文版・一看就懂的規劃地圖</div></div>'
+    + '<div class="card" style="margin-top:60px;">'
+    + '<div class="kv"><span style="font-size:24px; color:#93a1c4;">委託家庭</span><span style="font-size:30px; font-weight:900;">' + cn + '</span></div>'
+    + '<div class="kv"><span style="font-size:24px; color:#93a1c4;">規劃顧問</span><span style="font-size:26px; font-weight:700;">' + esc(t('c_advisor')) + '</span></div>'
+    + '<div class="kv"><span style="font-size:24px; color:#93a1c4;">報告日期</span><span style="font-size:26px; font-weight:700;">' + esc(t('c_date')) + '</span></div>'
+    + '<div class="kv"><span style="font-size:24px; color:#93a1c4;">版本</span><span style="font-size:26px; font-weight:700;">' + esc(t('c_ver')) + '</span></div></div>'
+    + '<div class="grid g2" style="margin-top:20px;">'
+    + '<div class="card row" style="padding:16px 20px;"><span class="tag t-red">機密</span><span class="sm">僅供委託人本人閱覽</span></div>'
+    + '<div class="card row" style="padding:16px 20px;"><span class="tag t-blue">圖文版</span><span class="sm">由理財規劃儀表板產生</span></div></div>'
+    + footBar() + '</div>';
+
+  R += '<div class="page"><div class="head"><span class="pill">壹、責任與義務聲明</span><h1>這份報告書是什麼？</h1><div class="sub">四件事，先讓您放心</div></div>'
+    + '<div class="grid g2">'
+    + '<div class="card accent" style="border-left-color:#3b82f6;"><div class="chip-circle" style="background:#3b82f6;">標</div><div style="font-size:24px; font-weight:900; margin-top:12px;">規劃目的</div><div class="sm" style="margin-top:6px;">看懂家庭財務現況，排好人生目標的優先順序，提出做得到的調整建議。</div></div>'
+    + '<div class="card accent" style="border-left-color:#f5c542;"><div class="chip-circle" style="background:#b8860b;">設</div><div style="font-size:24px; font-weight:900; margin-top:12px;">資料與假設</div><div class="sm" style="margin-top:6px;">依您面談提供的資料與合理假設推估；所有數字是估計，不是保證。</div></div>'
+    + '<div class="card accent" style="border-left-color:#30a46c;"><div class="chip-circle" style="background:#30a46c;">密</div><div style="font-size:24px; font-weight:900; margin-top:12px;">保密承諾</div><div class="sm" style="margin-top:6px;">您的資料依法保管，未經書面同意不向任何第三人揭露。</div></div>'
+    + '<div class="card accent" style="border-left-color:#a855f7;"><div class="chip-circle" style="background:#a855f7;">責</div><div style="font-size:24px; font-weight:900; margin-top:12px;">免責聲明</div><div class="sm" style="margin-top:6px;">本報告不構成法律、稅務或個別投資標的之意見；最終決策權始終在您。</div></div></div>'
+    + footBar() + '</div>';
+
+  R += '<div class="page"><div class="head"><span class="pill">貳、規劃書摘要 ①</span><h1>認識這個家</h1><div class="sub">家庭成員與收入結構</div></div>'
+    + '<div class="grid g2">'
+    + '<div class="card accent" style="border-left-color:#3b82f6;"><div class="row"><div class="chip-circle" style="background:#3b82f6;">' + '本' + '</div><div><div style="font-size:24px; font-weight:900;">' + esc(t('m1_name')) + ' ' + n('m1_age') + ' 歲</div><div class="sm">' + esc(t('m1_job')) + '・' + esc(t('m1_risk')) + '</div></div></div><div class="num" style="margin-top:10px; color:#7dd3fc;">' + fmt(n('m1_inc')) + '<span style="font-size:20px;"> 萬/年</span></div><div class="lbl">家計負擔比 ' + n('m1_share') + '%</div></div>'
+    + '<div class="card accent" style="border-left-color:#f5c542;"><div class="row"><div class="chip-circle" style="background:#b8860b;">' + '偶' + '</div><div><div style="font-size:24px; font-weight:900;">' + esc(t('m2_name')) + ' ' + n('m2_age') + ' 歲</div><div class="sm">' + esc(t('m2_job')) + '・' + esc(t('m2_risk')) + '</div></div></div><div class="num" style="margin-top:10px; color:#fcd34d;">' + fmt(n('m2_inc')) + '<span style="font-size:20px;"> 萬/年</span></div><div class="lbl">家計負擔比 ' + n('m2_share') + '%</div></div>'
+    + '<div class="card accent" style="border-left-color:#30a46c;"><div class="row"><div class="chip-circle" style="background:#30a46c;">' + (t('k1_name').indexOf('女')>=0?'女':'子') + '</div><div><div style="font-size:24px; font-weight:900;">' + esc(t('k1_name')) + ' ' + n('k1_age') + ' 歲</div><div class="sm">' + esc(t('k1_stage')) + '</div></div></div><div class="sm" style="margin-top:10px;">' + n('k1_yrs') + ' 年後上大學，教育金最先到期</div></div>'
+    + '<div class="card accent" style="border-left-color:#a855f7;"><div class="row"><div class="chip-circle" style="background:#a855f7;">' + (t('k2_name').indexOf('女')>=0?'女':'子') + '</div><div><div style="font-size:24px; font-weight:900;">' + esc(t('k2_name')) + ' ' + n('k2_age') + ' 歲</div><div class="sm">' + esc(t('k2_stage')) + '</div></div></div><div class="sm" style="margin-top:10px;">' + n('k2_yrs') + ' 年後上大學，準備期較長</div></div></div>'
+    + footBar() + '</div>';
+
+  var ap = [ ['自用住宅', n('a_house'), '#f5c542', '#0b1220'], ['股票基金', n('a_stock'), '#3b82f6', '#fff'], ['現金定存', n('a_cash'), '#30a46c', '#0b1220'], ['投資型', n('a_ilp'), '#a855f7', '#fff'], ['儲蓄險', n('a_save'), '#64748b', '#fff'], ['其他', n('a_other'), '#3a4663', '#fff'] ];
+  var bar = '';
+  ap.forEach(function(x){ var w = c.pct(x[1]); if (w > 0) bar += '<div style="width:' + w + '%; background:' + x[2] + '; display:flex; align-items:center; justify-content:center; color:' + x[3] + '; font-size:14px;">' + (w >= 12 ? x[0] + ' ' + fmt(w,1) + '%' : '') + '</div>'; });
+  R += '<div class="page"><div class="head"><span class="pill">肆、財務現況分析 ①</span><h1>家庭財務快照</h1><div class="sub">一年的錢從哪來、到哪去</div></div>'
+    + '<div class="grid g3">'
+    + '<div class="card" style="text-align:center;"><div class="lbl">年收入</div><div class="num" style="color:#6ee7b7;">' + fmt(c.inc) + '<span style="font-size:22px;"> 萬</span></div></div>'
+    + '<div class="card" style="text-align:center;"><div class="lbl">年支出</div><div class="num" style="color:#fda4af;">' + fmt(c.exp) + '<span style="font-size:22px;"> 萬</span></div><div class="mini">不含定期定額（列儲蓄）</div></div>'
+    + '<div class="card" style="text-align:center;"><div class="lbl">年度結餘</div><div class="num" style="color:#7dd3fc;">' + fmt(c.surplus) + '<span style="font-size:22px;"> 萬</span></div><div class="mini">結餘率 ' + fmt(c.surrate,1) + '%</div></div></div>'
+    + '<h3 class="sec">資產 ' + fmt(c.assets) + ' 萬 ｜ 負債 ' + fmt(c.liab) + ' 萬 ｜ 淨值 ' + fmt(c.net) + ' 萬</h3>'
+    + '<div class="card"><div class="lbl" style="margin-bottom:10px;">資產組成（占比）</div>'
+    + '<div style="display:flex; height:46px; border-radius:12px; overflow:hidden; font-weight:700;">' + bar + '</div>'
+    + '<div class="sm" style="margin-top:10px;">自用住宅 ' + fmt(n('a_house')) + ' 萬・股票與基金 ' + fmt(n('a_stock')) + ' 萬・現金定存 ' + fmt(n('a_cash')) + ' 萬・投資型保單 ' + fmt(n('a_ilp')) + ' 萬・儲蓄險 ' + fmt(n('a_save')) + ' 萬・其他 ' + fmt(n('a_other')) + ' 萬；負債為房屋貸款餘額 ' + fmt(n('l_mort')) + ' 萬。</div></div>'
+    + '<div class="card" style="margin-top:16px;"><div class="row"><span class="tag t-orange">觀察</span><span class="sm">可運用的金融資產約 <b>' + fmt(c.fin) + ' 萬</b>，台股相關標的占約 ' + n('a_tw') + '%' + (n('a_tw') > 50 ? '，單一市場集中度偏高。' : '。') + '</span></div></div>'
+    + footBar() + '</div>';
+  function ind(name, val, unit, ref, ok){ var badge = ok === 2 ? '<span class="tag t-orange">留意</span>' : '<span class="tag t-green">優良</span>'; var col = ok === 2 ? '#fcd34d' : '#6ee7b7';
+    return '<div class="card"><div class="row" style="justify-content:space-between;"><div style="font-size:23px; font-weight:900;">' + name + '</div>' + badge + '</div><div class="num" style="color:' + col + '; margin-top:6px;">' + val + '<span style="font-size:20px;"> ' + unit + '</span></div><div class="mini">' + ref + '</div></div>'; }
+  R += '<div class="page"><div class="head"><span class="pill">肆、財務現況分析 ②</span><h1>財務健檢儀表板</h1><div class="sub">五大指標，一看就知道哪裡要注意</div></div>'
+    + '<div class="grid g2">'
+    + ind('緊急預備金', fmt(c.emMonths,1), '個月', '參考值 ≥ 6 個月', c.emMonths >= 6 ? 1 : 2)
+    + ind('負債比率', fmt(c.debtRatio,1), '%', '參考值 < 50%', c.debtRatio < 50 ? 1 : 2)
+    + ind('房貸負擔率', fmt(c.mortRate,1), '%', '參考值 ≤ 33%', c.mortRate <= 33 ? 1 : 2)
+    + ind('淨儲蓄率', fmt(c.surrate,1), '%', '參考值 ≥ 10%', c.surrate >= 10 ? 1 : 2)
+    + ind('財務自由度', fmt(c.freeRate,1), '%', '被動收入 ÷ 年支出，趨近 100% 為佳', c.freeRate >= 50 ? 1 : 2)
+    + '</div>'
+    + '<div class="card" style="margin-top:16px;"><div class="row"><span class="tag t-blue">解讀</span><span class="sm">指標是體檢，不是評判。亮黃燈的項目，就是這份報告後面要處理的重點。</span></div></div>'
+    + footBar() + '</div>';
+
+  var r = n('h_ror');
+  R += '<div class="page"><div class="head"><span class="pill">參、理財目標設定</span><h1>夢想清單與時間軸</h1><div class="sub">每個目標都可量化、有時間、有優先順序</div></div>'
+    + '<div class="card"><div style="display:flex; gap:10px;">'
+    + '<div style="flex:1; text-align:center;"><div class="tag t-red" style="width:100%;">現在～' + n('k1_yrs') + ' 年</div><div class="mini" style="margin-top:8px;">補足保障<br>建立預備金<br>' + esc(t('k1_name')) + '大學</div></div>'
+    + '<div style="flex:1; text-align:center;"><div class="tag t-orange" style="width:100%;">' + (n('k1_yrs')+1) + '～' + n('k2_yrs') + ' 年</div><div class="mini" style="margin-top:8px;">' + esc(t('k2_name')) + '教育金<br>投資配置重整</div></div>'
+    + '<div style="flex:1; text-align:center;"><div class="tag t-blue" style="width:100%;">' + (n('k2_yrs')+1) + '～' + c.retYrs + ' 年</div><div class="mini" style="margin-top:8px;">子女獨立<br>退休準備加速</div></div>'
+    + '<div style="flex:1; text-align:center;"><div class="tag t-green" style="width:100%;">' + c.retYrs + ' 年後</div><div class="mini" style="margin-top:8px;">' + n('g_retage') + ' 歲退休<br>傳承執行</div></div></div></div>'
+    + '<h3 class="sec">今天要準備多少（終值換算現值，報酬率 ' + r + '%）</h3>'
+    + '<div class="grid g2">'
+    + '<div class="card accent" style="border-left-color:#e5484d;"><b style="font-size:21px;">緊急預備金</b><div class="num" style="color:#fda4af;">' + fmt(c.pvEm) + '<span style="font-size:20px;"> 萬</span></div><div class="mini">' + n('g_em') + ' 個月家庭支出</div></div>'
+    + '<div class="card accent" style="border-left-color:#f76b15;"><b style="font-size:21px;">子女教育金</b><div class="num" style="color:#fcd34d;">' + fmt(c.pvEdu1 + c.pvEdu2) + '<span style="font-size:20px;"> 萬現值</span></div><div class="mini">' + esc(t('k1_name')) + ' ' + fmt(c.pvEdu1) + '＋' + esc(t('k2_name')) + ' ' + fmt(c.pvEdu2) + '</div></div>'
+    + '<div class="card accent" style="border-left-color:#3b82f6;"><b style="font-size:21px;">退休規劃</b><div class="num" style="color:#7dd3fc;">' + fmt(c.pvRet) + '<span style="font-size:20px;"> 萬現值</span></div><div class="mini">' + n('g_retage') + ' 歲起每月 ' + n('g_retmon') + ' 萬（終值 ' + fmt(n('g_ret')) + ' 萬）</div></div>'
+    + '<div class="card accent" style="border-left-color:#a855f7;"><b style="font-size:21px;">旅遊＋傳承</b><div class="num" style="color:#d8b4fe;">' + fmt(c.pvTrav + c.pvGift) + '<span style="font-size:20px;"> 萬現值</span></div><div class="mini">旅遊 ' + fmt(c.pvTrav) + '＋分年贈與 ' + fmt(c.pvGift) + '</div></div></div>'
+    + '<div class="card" style="margin-top:14px; text-align:center;"><span class="sm">全部目標現值合計約 </span><b style="font-size:34px; color:#f5c542;">' + fmt(c.pvSum) + ' 萬</b><span class="sm">（風險保障另以保費支應）</span></div>'
+    + footBar() + '</div>';
+
+  var bw = function(x){ return c.need > 0 ? Math.min(100, x / c.need * 100) : 0; };
+  R += '<div class="page"><div class="head"><span class="pill">伍、目標需求分析 ①</span><h1>缺口在哪裡？</h1><div class="sub">萬一家庭支柱倒下，家人的生活費、學費、房貸誰來付</div></div>'
+    + '<div class="card">'
+    + '<div class="row" style="justify-content:space-between;"><b style="font-size:23px;">應備家庭責任額</b><b style="font-size:30px; color:#fda4af;">' + fmt(c.need) + ' 萬</b></div>'
+    + '<div class="mini" style="margin:4px 0 10px;">家人 ' + n('p_years') + ' 年生活費 ' + fmt(n('p_monthly')*12*n('p_years')) + '＋子女教育 ' + fmt(n('p_edu')) + '＋房貸餘額 ' + fmt(n('l_mort')) + '＋喪葬醫療預備 ' + fmt(n('p_funeral')) + '</div>'
+    + '<div class="bar-wrap" style="height:34px;"><div class="bar" style="width:100%; background:#e5484d;"></div></div>'
+    + '<div class="row" style="justify-content:space-between; margin-top:16px;"><b style="font-size:23px;">已備（壽險 ' + fmt(n('p_life1')) + '＋勞保與可變現 ' + fmt(n('p_ready')) + '）</b><b style="font-size:30px; color:#6ee7b7;">' + fmt(c.have) + ' 萬</b></div>'
+    + '<div class="bar-wrap" style="height:34px; margin-top:10px;"><div class="bar" style="width:' + bw(c.have) + '%; background:#30a46c;"></div></div>'
+    + '<div class="row" style="justify-content:space-between; margin-top:16px;"><b style="font-size:23px;">保障缺口</b><b style="font-size:34px; color:#f76b15;">' + fmt(c.gap) + ' 萬</b></div>'
+    + '<div class="bar-wrap" style="height:34px; margin-top:10px;"><div class="bar" style="width:' + bw(c.gap) + '%; background:repeating-linear-gradient(45deg,#f76b15,#f76b15 10px,#d97706 10px,#d97706 20px);"></div></div></div>'
+    + '<div class="grid g2" style="margin-top:16px;">'
+    + '<div class="card" style="text-align:center;"><div class="lbl">' + esc(t('m1_name')) + '缺口（' + n('m1_share') + '%）</div><div class="num" style="color:#fda4af;">' + fmt(c.gap1) + '<span style="font-size:20px;"> 萬</span></div><div class="mini">建議以定期壽險補足約 ' + fmt(c.addLife) + ' 萬</div></div>'
+    + '<div class="card" style="text-align:center;"><div class="lbl">' + esc(t('m2_name')) + '缺口（' + n('m2_share') + '%）</div><div class="num" style="color:#fda4af;">' + fmt(c.gap2) + '<span style="font-size:20px;"> 萬</span></div><div class="mini">另請檢視實支實付醫療</div></div></div>'
+    + footBar() + '</div>';
+  var pmNow = n('g_pmnow'), pmNew = n('g_pmnew');
+  var pmW = pmNew > 0 ? Math.min(100, pmNow / pmNew * 100) : 0;
+  R += '<div class="page"><div class="head"><span class="pill">伍、目標需求分析 ②</span><h1>退休藍圖</h1><div class="sub">' + n('g_retage') + ' 歲退休・每月 ' + n('g_retmon') + ' 萬・規劃到 ' + n('h_life') + ' 歲</div></div>'
+    + '<div class="grid g3">'
+    + '<div class="card" style="text-align:center;"><div class="lbl">退休期間</div><div class="num" style="color:#7dd3fc;">' + c.retLife + '<span style="font-size:20px;"> 年</span></div><div class="mini">' + n('g_retage') + ' → ' + n('h_life') + ' 歲</div></div>'
+    + '<div class="card" style="text-align:center;"><div class="lbl">每月生活費</div><div class="num" style="color:#7dd3fc;">' + n('g_retmon') + '<span style="font-size:20px;"> 萬</span></div><div class="mini">現值</div></div>'
+    + '<div class="card" style="text-align:center;"><div class="lbl">退休金終值需求</div><div class="num" style="color:#f5c542;">' + fmt(n('g_ret')) + '<span style="font-size:20px;"> 萬</span></div><div class="mini">現值約 ' + fmt(c.pvRet) + ' 萬</div></div></div>'
+    + '<div class="card" style="margin-top:16px;"><b style="font-size:24px;">每月退休提撥：' + fmt(pmNow) + ' → ' + fmt(pmNew) + ' 元</b>'
+    + '<div class="row" style="margin-top:14px; gap:20px;">'
+    + '<div style="flex:1;"><div class="mini">現在</div><div class="bar-wrap" style="height:30px;"><div class="bar" style="width:' + pmW + '%; background:#64748b;"></div></div><div class="sm" style="margin-top:4px;">' + fmt(pmNow) + ' 元</div></div>'
+    + '<div style="flex:1;"><div class="mini">建議</div><div class="bar-wrap" style="height:30px;"><div class="bar" style="width:100%; background:#3b82f6;"></div></div><div class="sm" style="margin-top:4px;">' + fmt(pmNew) + ' 元</div></div></div></div>'
+    + '<div class="grid g2" style="margin-top:16px;">'
+    + '<div class="card accent" style="border-left-color:#e5484d;"><div class="tag t-red">維持現況</div><div style="font-size:26px; font-weight:900; margin-top:10px;">' + n('s_gapage') + ' 歲出現資金缺口</div><div class="sm" style="margin-top:6px;">生涯現金流模擬（收入成長 ' + n('h_grow') + '%、通膨 ' + n('h_cpi') + '%、報酬 ' + r + '%）</div></div>'
+    + '<div class="card accent" style="border-left-color:#30a46c;"><div class="tag t-green">依建議調整</div><div style="font-size:26px; font-weight:900; margin-top:10px;">到 ' + n('h_life') + ' 歲皆為正現金流</div><div class="sm" style="margin-top:6px;">提撥增加＋目標排序調整</div></div></div>'
+    + footBar() + '</div>';
+
+  R += '<div class="page"><div class="head"><span class="pill">陸、規劃建議</span><h1>三大策略・六項行動</h1><div class="sub">先補破網，再調配置，最後實現夢想</div></div>'
+    + '<div class="grid g3">'
+    + '<div class="card" style="text-align:center; border-top:6px solid #e5484d;"><div style="font-size:30px; font-weight:900; color:#fda4af;">① 補強</div><div class="mini" style="margin-top:6px;">堵住風險破口</div></div>'
+    + '<div class="card" style="text-align:center; border-top:6px solid #f5c542;"><div style="font-size:30px; font-weight:900; color:#fcd34d;">② 調整</div><div class="mini" style="margin-top:6px;">讓錢更有效率</div></div>'
+    + '<div class="card" style="text-align:center; border-top:6px solid #30a46c;"><div style="font-size:30px; font-weight:900; color:#6ee7b7;">③ 實現</div><div class="mini" style="margin-top:6px;">目標逐一到位</div></div></div>'
+    + '<div class="grid g2" style="margin-top:16px;">'
+    + '<div class="card row"><div class="chip-circle" style="background:#e5484d;">保</div><div><b style="font-size:21px;">風險保障</b><div class="mini">定期壽險約 ' + fmt(c.addLife) + ' 萬＋實支實付醫療、重大傷病，優先於任何投資加碼</div></div></div>'
+    + '<div class="card row"><div class="chip-circle" style="background:#f76b15;">急</div><div><b style="font-size:21px;">緊急預備金</b><div class="mini">' + fmt(c.pvEm) + ' 萬放高利活存，與投資帳戶分開，只救急</div></div></div>'
+    + '<div class="card row"><div class="chip-circle" style="background:#b8860b;">教</div><div><b style="font-size:21px;">子女教育基金</b><div class="mini">定期定額指定教育專戶；到期部分逐年轉保守</div></div></div>'
+    + '<div class="card row"><div class="chip-circle" style="background:#3b82f6;">退</div><div><b style="font-size:21px;">退休規劃</b><div class="mini">每月提撥升至 ' + fmt(pmNew) + ' 元＋勞退自提；退休時部分轉穩定配息</div></div></div>'
+    + '<div class="card row"><div class="chip-circle" style="background:#a855f7;">投</div><div><b style="font-size:21px;">投資配置調整</b><div class="mini">台股占比 ' + n('a_tw') + '% 逐步降至 35% 以下；股債均衡、每年再平衡</div></div></div>'
+    + '<div class="card row"><div class="chip-circle" style="background:#30a46c;">傳</div><div><b style="font-size:21px;">傳承與稅務</b><div class="mini">分年贈與子女、保險指定受益人；屆齡再評估信託</div></div></div></div>'
+    + footBar() + '</div>';
+
+  R += '<div class="page"><div class="head"><span class="pill">陸、規劃建議・調整</span><h1>目標調整對照</h1><div class="sub">不是刪掉夢想，是讓夢想排好隊、做得到</div></div>'
+    + '<div class="card"><div class="sm" style="line-height:1.9;">每個家庭想調整的項目都不同，這一頁由顧問依面談結論填寫，格式為：<b style="color:#eef2fb;">目標 ｜ 原始期望 → 建議調整 ｜ 理由</b>。<br><br>常見範例：退休時間 58 歲 → ' + n('g_retage') + ' 歲（縮短缺口、提高達成率）；退休月支出 10 萬 → ' + n('g_retmon') + ' 萬（配合模擬結果）；換車計畫延後（讓位於退休提撥）；旅遊預算分段（平衡工作期儲蓄壓力）。</div></div>'
+    + '<div class="card" style="margin-top:16px;"><div class="row"><span class="tag t-blue">為什麼改</span><span class="sm">目標總現值 ' + fmt(c.pvSum) + ' 萬，目前可運用資產約 ' + fmt(c.usable) + ' 萬，差距靠未來 ' + c.retYrs + ' 年的結餘與投資累積補足。</span></div></div>'
+    + footBar() + '</div>';
+
+  var b1 = n('p_life1'), b2 = n('p_life1') + c.addLife;
+  R += '<div class="page"><div class="head"><span class="pill">柒、效益分析</span><h1>規劃前 vs 規劃後</h1><div class="sub">簽名執行前，先看見「做了會差多少」</div></div>'
+    + '<div class="grid" style="gap:14px;">'
+    + '<div class="card"><div class="row" style="justify-content:space-between;"><b style="font-size:22px;">全部目標達成率（模擬）</b><div><span class="sm" style="color:#fda4af;">' + n('s_rate0') + '%</span> <span class="arrow">→</span> <b style="font-size:30px; color:#6ee7b7;">' + n('s_rate1') + '%</b></div></div>'
+    + '<div class="bar-wrap" style="margin-top:10px; height:24px;"><div class="bar" style="width:' + Math.min(100,n('s_rate0')) + '%; background:#e5484d;"></div></div><div class="bar-wrap" style="margin-top:6px; height:24px;"><div class="bar" style="width:' + Math.min(100,n('s_rate1')) + '%; background:#30a46c;"></div></div></div>'
+    + '<div class="card"><div class="row" style="justify-content:space-between;"><b style="font-size:22px;">' + esc(t('m1_name')) + '壽險保障</b><div><span class="sm" style="color:#fda4af;">' + fmt(b1) + ' 萬</span> <span class="arrow">→</span> <b style="font-size:30px; color:#6ee7b7;">' + fmt(b2) + ' 萬</b></div></div>'
+    + '<div class="bar-wrap" style="margin-top:10px; height:24px;"><div class="bar" style="width:' + (b2>0?Math.min(100,b1/b2*100):0) + '%; background:#e5484d;"></div></div><div class="bar-wrap" style="margin-top:6px; height:24px;"><div class="bar" style="width:100%; background:#30a46c;"></div></div></div>'
+    + '<div class="card"><div class="row" style="justify-content:space-between;"><b style="font-size:22px;">' + n('g_retage') + ' 歲退休專戶累積（預估）</b><div><span class="sm" style="color:#fda4af;">' + fmt(n('s_ret0')) + ' 萬</span> <span class="arrow">→</span> <b style="font-size:30px; color:#6ee7b7;">' + fmt(n('s_ret1')) + ' 萬</b></div></div>'
+    + '<div class="bar-wrap" style="margin-top:10px; height:24px;"><div class="bar" style="width:' + (n('s_ret1')>0?Math.min(100,n('s_ret0')/n('s_ret1')*100):0) + '%; background:#e5484d;"></div></div><div class="bar-wrap" style="margin-top:6px; height:24px;"><div class="bar" style="width:100%; background:#30a46c;"></div></div></div>'
+    + '<div class="card"><div class="row" style="justify-content:space-between;"><b style="font-size:22px;">台股集中度</b><div><span class="sm" style="color:#fda4af;">' + n('a_tw') + '%</span> <span class="arrow">→</span> <b style="font-size:30px; color:#6ee7b7;">35% 以下</b></div></div>'
+    + '<div class="sm" style="margin-top:8px;">波動度下降，符合「' + esc(t('m1_risk')) + '」風險屬性；醫療保障升級為實支實付＋重大傷病。</div></div></div>'
+    + '<div class="foot">所有數字皆來自同一套假設（見附錄頁），避免前後口径不一。</div></div>';
+  R += '<div class="page"><div class="head"><span class="pill">捌、執行計畫</span><h1>行動清單</h1><div class="sub">這張表也是下次檢視會議的對帳單</div></div>'
+    + '<div class="grid" style="gap:12px;">'
+    + '<div class="card row"><div class="stepnum">1</div><div style="flex:1;"><b style="font-size:21px;">補足保障</b><div class="mini">定期壽險與醫療險要保、體檢與核保（顧問＋客戶）</div></div><span class="tag t-red">1 個月內</span></div>'
+    + '<div class="card row"><div class="stepnum">2</div><div style="flex:1;"><b style="font-size:21px;">預備金專戶</b><div class="mini">開立獨立帳戶並存入 ' + fmt(c.pvEm) + ' 萬（客戶）</div></div><span class="tag t-red">1 個月內</span></div>'
+    + '<div class="card row"><div class="stepnum">3</div><div style="flex:1;"><b style="font-size:21px;">保單受益人</b><div class="mini">重新指定並留存文件（顧問協助）</div></div><span class="tag t-orange">2 個月內</span></div>'
+    + '<div class="card row"><div class="stepnum">4</div><div style="flex:1;"><b style="font-size:21px;">投資重整</b><div class="mini">保單標的檢視、調整配置（顧問＋客戶）</div></div><span class="tag t-blue">3 個月內</span></div>'
+    + '<div class="card row"><div class="stepnum">5</div><div style="flex:1;"><b style="font-size:21px;">退休提撥</b><div class="mini">每月 ' + fmt(pmNew) + ' 元自動扣款＋勞退自提（客戶）</div></div><span class="tag t-blue">3 個月內</span></div>'
+    + '<div class="card row"><div class="stepnum">6</div><div style="flex:1;"><b style="font-size:21px;">教育專戶</b><div class="mini">定期定額重新指定用途（客戶）</div></div><span class="tag t-blue">3 個月內</span></div>'
+    + '<div class="card row"><div class="stepnum">7</div><div style="flex:1;"><b style="font-size:21px;">分年贈與</b><div class="mini">明年起執行並留存申報紀錄（客戶＋會計師）</div></div><span class="tag t-gray">每年 1 月</span></div>'
+    + '<div class="card row"><div class="stepnum">8</div><div style="flex:1;"><b style="font-size:21px;">年度檢視</b><div class="mini">第一次年度回顧會議（雙方）</div></div><span class="tag t-gray">12 個月後</span></div></div>'
+    + footBar() + '</div>';
+
+  R += '<div class="page"><div class="head"><span class="pill">玖、定期檢視</span><h1>定期檢視機制</h1><div class="sub">規劃不是做一次，是陪著走</div></div>'
+    + '<div class="grid g2">'
+    + '<div class="card" style="text-align:center;"><div class="lbl">全面檢視</div><div class="num" style="color:#7dd3fc;">12<span style="font-size:20px;"> 個月</span></div><div class="mini">每年一次</div></div>'
+    + '<div class="card" style="text-align:center;"><div class="lbl">投資配置簡式檢視</div><div class="num" style="color:#7dd3fc;">6<span style="font-size:20px;"> 個月</span></div><div class="mini">每半年一次</div></div></div>'
+    + '<h3 class="sec">遇到這些事，提前約檢視</h3><div class="grid g2">'
+    + '<div class="card row"><div class="chip-circle" style="background:#3b82f6;">家</div><div class="sm"><b style="color:#eef2fb;">家庭結構改變</b><br>結婚、離婚、子女出生、家人往生</div></div>'
+    + '<div class="card row"><div class="chip-circle" style="background:#f76b15;">薪</div><div class="sm"><b style="color:#eef2fb;">收入重大變化</b><br>轉職、失業、退休、創業</div></div>'
+    + '<div class="card row"><div class="chip-circle" style="background:#e5484d;">醫</div><div class="sm"><b style="color:#eef2fb;">健康變化</b><br>本人或家人重大傷病</div></div>'
+    + '<div class="card row"><div class="chip-circle" style="background:#30a46c;">產</div><div class="sm"><b style="color:#eef2fb;">資產重大變動</b><br>購售不動產、繼承、大額贈與</div></div>'
+    + '<div class="card row" style="grid-column:1/3;"><div class="chip-circle" style="background:#a855f7;">法</div><div class="sm"><b style="color:#eef2fb;">法令或市場環境重大改變</b>　稅制、勞退制度、市場劇烈波動</div></div></div>'
+    + '<h3 class="sec">檢視會議怎麼開</h3><div class="card row" style="justify-content:space-between; text-align:center;">'
+    + '<div style="flex:1;"><b style="font-size:19px;">更新資料</b></div><div class="arrow">→</div><div style="flex:1;"><b style="font-size:19px;">核對清單</b></div><div class="arrow">→</div><div style="flex:1;"><b style="font-size:19px;">重算達成率</b></div><div class="arrow">→</div><div style="flex:1;"><b style="font-size:19px;">調整建議</b></div><div class="arrow">→</div><div style="flex:1;"><b style="font-size:19px;">更新版本</b></div></div>'
+    + footBar() + '</div>';
+
+  R += '<div class="page"><div class="head"><span class="pill">拾、附錄</span><h1>假設・名詞・提醒</h1></div>'
+    + '<div class="card"><b style="font-size:22px;">試算假設參數</b>'
+    + '<div class="kv"><span class="sm">通貨膨脹率</span><b style="font-size:22px;">' + n('h_cpi') + '%</b></div>'
+    + '<div class="kv"><span class="sm">收入成長率</span><b style="font-size:22px;">' + n('h_grow') + '%</b></div>'
+    + '<div class="kv"><span class="sm">投資報酬率</span><b style="font-size:22px;">' + r + '%</b></div>'
+    + '<div class="kv"><span class="sm">平均餘命</span><b style="font-size:22px;">' + n('h_life') + ' 歲</b></div></div>'
+    + '<div class="card" style="margin-top:14px;"><b style="font-size:22px;">名詞解釋</b><div class="sm" style="margin-top:8px; line-height:1.8;">'
+    + '<b style="color:#7dd3fc;">緊急預備金</b>：收入中斷時可立即動用的資金<br>'
+    + '<b style="color:#7dd3fc;">家庭責任額</b>：支柱發生風險時，維持家人生活與承諾所需總額<br>'
+    + '<b style="color:#7dd3fc;">財務自由度</b>：被動收入涵蓋生活支出的比例<br>'
+    + '<b style="color:#7dd3fc;">目標現值</b>：未來目標金額折回今天要準備的錢</div></div>'
+    + '<div class="card accent" style="border-left-color:#e5484d; margin-top:14px;"><b style="font-size:22px; color:#fda4af;">給顧問的提醒</b>'
+    + '<div class="sm" style="margin-top:8px; line-height:1.7;">交付客戶前請核對所有資料；涉及商品內容依所屬公司文宣審查與招攬規範辦理，不得保證獲利；投資型保單務必揭露風險與費用；CFP® 標誌須為有效持證人使用；客戶個資之蒐集處理利用應留存告知與同意紀錄。</div></div>'
+    + '<div class="foot">本報告由理財規劃儀表板產生，資料僅儲存於產生報告之裝置。</div></div>';
+
+  document.getElementById('report').innerHTML = R;
+  document.body.classList.add('show-report');
+  document.getElementById('reportBar').style.display = 'block';
+  window.scrollTo(0, 0);
+}
+
+// passcode lock
+var LOCK_KEY = 'fp_lock_v1';
+var lockBuf = '', lockStage = '', lockPin1 = '', lockSalt = '';
+function lockStored(){ try { return JSON.parse(localStorage.getItem(LOCK_KEY) || 'null'); } catch(e){ return null; } }
+function lockHash(salt, pin){
+  var str = salt + '::' + pin;
+  if (window.crypto && crypto.subtle && crypto.subtle.digest){
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)).then(function(b){
+      return Array.from(new Uint8Array(b)).map(function(x){ return ('0'+x.toString(16)).slice(-2); }).join('');
+    });
+  }
+  var h = 5381; for (var i = 0; i < str.length; i++){ h = ((h << 5) + h + str.charCodeAt(i)) >>> 0; }
+  return Promise.resolve('d' + h.toString(16));
+}
+function lockShow(stage){
+  lockStage = stage; lockBuf = '';
+  var T = document.getElementById('lockTitle'), S = document.getElementById('lockSub'), A = document.getElementById('lockAlt1'), M = document.getElementById('lockMsg');
+  M.textContent = '';
+  if (stage === 'unlock'){ T.textContent = '輸入密碼'; S.textContent = '請輸入 6 位數密碼解鎖'; A.textContent = '忘記密碼？'; }
+  else if (stage === 'set1'){ T.textContent = '設定密碼鎖'; S.textContent = '請設定 6 位數密碼，保護客戶資料'; A.textContent = '暫不設定'; }
+  else if (stage === 'set2'){ T.textContent = '再輸入一次'; S.textContent = '確認您的 6 位數密碼'; A.textContent = '返回重設'; }
+  document.getElementById('forgotBtn').style.display = (stage === 'forgot') ? 'block' : 'none';
+  if (stage === 'forgot'){ T.textContent = '忘記密碼'; S.textContent = '忘記密碼無法解鎖，只能清除此裝置上的全部資料後重新開始。若之前按過「匯出備份」，清除後可再匯入。'; A.textContent = '返回輸入密碼'; }
+  lockDraw();
+  document.documentElement.classList.add('locked');
+}
+function lockDraw(){
+  var d = '', i;
+  for (i = 0; i < 6; i++){ d += i < lockBuf.length ? '●' : '○'; }
+  document.getElementById('lockDots').textContent = d;
+}
+function lockKey(k){
+  var M = document.getElementById('lockMsg');
+  M.textContent = '';
+  if (k === 'clr'){ lockBuf = ''; lockDraw(); return; }
+  if (k === 'ok'){ lockSubmit(); return; }
+  if (lockBuf.length >= 6) return;
+  lockBuf += k; lockDraw();
+}
+function lockSubmit(){
+  var M = document.getElementById('lockMsg');
+  if (lockBuf.length !== 6){ M.textContent = '請輸入 6 位數字'; return; }
+  if (lockStage === 'set1'){ lockPin1 = lockBuf; lockShow('set2'); return; }
+  if (lockStage === 'set2'){
+    if (lockBuf !== lockPin1){ M.textContent = '兩次輸入不同，請重新設定'; lockShow('set1'); return; }
+    lockSalt = String(Date.now()) + String(Math.floor(Math.random() * 1e9));
+    var pin = lockBuf;
+    lockHash(lockSalt, pin).then(function(h){
+      try { localStorage.setItem(LOCK_KEY, JSON.stringify({salt: lockSalt, hash: h})); localStorage.removeItem('fp_lock_skip'); } catch(e){}
+      document.documentElement.classList.remove('locked');
+      say('密碼鎖已設定');
+    });
+    return;
+  }
+  if (lockStage === 'unlock'){
+    var st = lockStored();
+    if (!st){ document.documentElement.classList.remove('locked'); return; }
+    lockHash(st.salt, lockBuf).then(function(h){
+      if (h === st.hash){ document.documentElement.classList.remove('locked'); }
+      else { document.getElementById('lockMsg').textContent = '密碼錯誤，請再試一次'; lockBuf = ''; lockDraw(); }
+    });
+  }
+}
+function lockAlt(){
+  if (lockStage === 'unlock'){ lockShow('forgot'); return; }
+  if (lockStage === 'forgot'){ lockShow('unlock'); return; }
+  if (lockStage === 'set2'){ lockShow('set1'); return; }
+  if (lockStage === 'set1'){ try { localStorage.setItem('fp_lock_skip', '1'); } catch(e){} document.documentElement.classList.remove('locked'); say('已略過密碼鎖；隨時可按「密碼鎖」按鈕設定'); }
+}
+function forgotClear(){
+  arm(document.getElementById('forgotBtn'), '確定清除全部資料？再按一次', function(){
+    try { localStorage.removeItem(LOCK_KEY); localStorage.removeItem(LS); localStorage.removeItem(LSM); localStorage.removeItem('fp_lock_skip'); } catch(e){}
+    location.reload();
+  });
+}
+function openLockSetup(){ lockShow('set1'); }
+
+// init
+(function(){
+  var s = store();
+  if (!s['黃先生家庭（範例）']) { s['黃先生家庭（範例）'] = collect(); saveStore(s); }
+  var last = getMetaCurrent();
+  if (last && s[last]) current = last;
+  refreshSel();
+  loadClient();
+  if (lockStored()) lockShow('unlock');
+  else { try { if (localStorage.getItem('fp_lock_skip') !== '1') lockShow('set1'); } catch(e){} }
+})();
+</script>
+<script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js").catch(function(){}); }</script></body>
+</html>
