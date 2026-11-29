@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<script>try{ if (!JSON.parse(localStorage.getItem('fp_lock_v1')||'null')) { if (localStorage.getItem('fp_lock_skip')!=='1') document.documentElement.classList.add('locked'); } else { document.documentElement.classList.add('locked'); } }catch(e){}</script>
+<script>try{ var hasLock = localStorage.getItem('fp_sec_v1') || localStorage.getItem('fp_lock_v1'); if (hasLock || localStorage.getItem('fp_lock_skip')!=='1') document.documentElement.classList.add('locked'); }catch(e){}</script>
 <title>理財規劃儀表板</title>
 <style>
 * { margin:0; padding:0; box-sizing:border-box; }
@@ -111,12 +111,12 @@ html.locked body { overflow:hidden; }
     <div class="lock-msg" id="lockMsg"></div>
     <button type="button" class="btn big" id="forgotBtn" onclick="forgotClear()" style="display:none; background:#8a5a2b; margin-top:18px;">清除全部資料重新開始</button>
     <button type="button" class="lock-link" id="lockAlt1" onclick="lockAlt()"></button>
-    <div class="lock-note">密碼只存放在這台裝置上（以雜湊形式保存，沒有人看得到，也不會傳送出去）。此鎖只能防止旁人隨手開啟，無法防止有心人士直接讀取裝置資料。</div>
+    <div class="lock-note">客戶資料會以您的密碼加密（AES-GCM）後只存放在這台裝置上，不會傳送出去；沒有密碼無法讀取。忘記密碼無法復原資料，只能清除後重新開始。</div>
   </div>
 </div>
 <div class="wrap">
   <h1 class="app">理財規劃儀表板</h1>
-  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v5・2026-11-29）</span></div>
+  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v6・2026-11-29）</span></div>
 
   <div class="toolbar">
     <select class="client" id="clientSel" onchange="loadClient()"></select>
@@ -231,7 +231,7 @@ html.locked body { overflow:hidden; }
   </div></details>
 
   <button class="btn green big" onclick="gen()">產生報告書</button>
-  <div class="note">資料只儲存在本機瀏覽器，不會上傳。換裝置或清除 Safari 資料前，請先按「匯出備份」。產生後可用 Safari 列印存成 PDF。</div>
+  <div class="note">設定密碼鎖後，資料會以密碼加密（AES-GCM）儲存在本機瀏覽器，不會上傳；未設密碼則資料未加密。換裝置或清除 Safari 資料前，請先按「匯出備份」（備份檔同樣以密碼加密）。產生後可用 Safari 列印存成 PDF。</div>
 </div>
 
 <div class="noprint" id="reportBar" style="display:none; position:sticky; top:0; background:#0b1220; padding:10px; text-align:center; z-index:9; border-bottom:1px solid #263254;">
@@ -245,13 +245,47 @@ var DEFAULTS = {};
 FIELDS.forEach(function(id){ DEFAULTS[id] = document.getElementById(id).value; });
 var LS = 'fp_dashboard_clients_v1';
 var LSM = LS + '_meta';
-function setMetaCurrent(){ try { localStorage.setItem(LSM, JSON.stringify({current: current})); } catch(e){} }
-function getMetaCurrent(){ try { return (JSON.parse(localStorage.getItem(LSM) || '{}')).current; } catch(e){ return null; } }
+var SEC_KEY = 'fp_sec_v1';
+var memStore = null, memCurrent = null;
+var sessionKey = null, secRec = null, pendingImport = null;
+function secStored(){ try { return JSON.parse(localStorage.getItem(SEC_KEY) || 'null'); } catch(e){ return null; } }
+function b64e(buf){ var b = new Uint8Array(buf), s = ''; for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s); }
+function b64d(str){ var bin = atob(str), b = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return b.buffer; }
+function deriveKey(pin, saltB64, iter){
+  return crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey'])
+    .then(function(base){ return crypto.subtle.deriveKey({name:'PBKDF2', salt: b64d(saltB64), iterations: iter, hash:'SHA-256'}, base, {name:'AES-GCM', length: 256}, false, ['encrypt','decrypt']); });
+}
+function encBlob(key, obj){
+  var iv = crypto.getRandomValues(new Uint8Array(12));
+  return crypto.subtle.encrypt({name:'AES-GCM', iv: iv}, key, new TextEncoder().encode(JSON.stringify(obj)))
+    .then(function(ct){ return {iv: b64e(iv), ct: b64e(ct)}; });
+}
+function decBlob(key, rec){
+  return crypto.subtle.decrypt({name:'AES-GCM', iv: new Uint8Array(b64d(rec.iv))}, key, b64d(rec.ct))
+    .then(function(pt){ return JSON.parse(new TextDecoder().decode(pt)); });
+}
+function persistSec(){
+  if (!sessionKey || !secRec) return Promise.resolve();
+  var payload = {v:1, current: current, store: memStore || {}};
+  return encBlob(sessionKey, payload).then(function(b){
+    secRec.iv = b.iv; secRec.ct = b.ct;
+    try { localStorage.setItem(SEC_KEY, JSON.stringify(secRec)); } catch(e){ say('注意：無法保存，請記得按「匯出備份」'); }
+  }).catch(function(){});
+}
 var current = '黃先生家庭（範例）';
 
-var memFallback = null;
-function store(){ try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch(e){ return memFallback || {}; } }
-function saveStore(s){ memFallback = s; try { localStorage.setItem(LS, JSON.stringify(s)); } catch(e){ say('注意：這個開啟方式無法自動保存，請記得按「匯出備份」'); } }
+function store(){
+  if (memStore) return memStore;
+  try { memStore = JSON.parse(localStorage.getItem(LS) || '{}'); } catch(e){ memStore = {}; }
+  return memStore;
+}
+function saveStore(s){
+  memStore = s;
+  if (sessionKey && secRec){ try { localStorage.removeItem(LS); } catch(e){} persistSec(); return; }
+  try { localStorage.setItem(LS, JSON.stringify(s)); } catch(e){ say('注意：這個開啟方式無法自動保存，請記得按「匯出備份」'); }
+}
+function setMetaCurrent(){ memCurrent = current; if (sessionKey && secRec){ persistSec(); return; } try { localStorage.setItem(LSM, JSON.stringify({current: current})); } catch(e){} }
+function getMetaCurrent(){ if (memCurrent) return memCurrent; try { return (JSON.parse(localStorage.getItem(LSM) || '{}')).current; } catch(e){ return null; } }
 function collect(){ var o = {}; FIELDS.forEach(function(id){ o[id] = document.getElementById(id).value; }); return o; }
 function apply(o){ FIELDS.forEach(function(id){ if (o[id] !== undefined) document.getElementById(id).value = o[id]; }); }
 function persist(){ var s = store(); s[current] = collect(); saveStore(s); setMetaCurrent(); refreshSel(); }
@@ -309,19 +343,37 @@ function resetExample(){
 }
 function exportJSON(){
   persist();
-  var blob = new Blob([JSON.stringify(store(), null, 2)], {type:'application/json'});
-  var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = '理財規劃儀表板備份.json'; a.click();
+  function dl(text){
+    var blob = new Blob([text], {type:'application/json'});
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = '理財規劃儀表板備份.json'; a.click();
+  }
+  if (sessionKey && secRec){
+    encBlob(sessionKey, {v:1, fp:'backup', store: store()}).then(function(b){
+      dl(JSON.stringify({fp:'enc-backup', v:1, kdf:'PBKDF2', hash:'SHA-256', iter: secRec.iter, salt: secRec.salt, iv: b.iv, ct: b.ct}, null, 2));
+      say('已匯出加密備份（匯入時需輸入相同密碼）');
+    });
+    return;
+  }
+  dl(JSON.stringify(store(), null, 2));
+  say('已匯出備份；未設定密碼鎖，此備份檔未加密');
 }
 function importJSON(ev){
   var f = ev.target.files[0]; if (!f) return;
   var r = new FileReader();
   r.onload = function(){
-    try { var o = JSON.parse(r.result); var s = store(); Object.keys(o).forEach(function(k){ s[k] = o[k]; }); saveStore(s);
-      current = Object.keys(o)[0]; apply(store()[current]); refreshSel(); say('匯入完成'); }
-    catch(e){ say('檔案格式不對'); }
+    var o;
+    try { o = JSON.parse(r.result); } catch(e){ say('檔案格式不對'); return; }
+    if (o && o.fp === 'enc-backup'){ pendingImport = o; lockShow('import'); return; }
+    mergeImport(o);
   };
   r.readAsText(f);
+  ev.target.value = '';
+}
+function mergeImport(o){
+  try { var s = store(); Object.keys(o).forEach(function(k){ s[k] = o[k]; }); saveStore(s);
+    current = Object.keys(o)[0]; apply(store()[current]); refreshSel(); setMetaCurrent(); say('匯入完成'); }
+  catch(e){ say('檔案格式不對'); }
 }
 document.addEventListener('input', function(e){ if (e.target && e.target.id && FIELDS.indexOf(e.target.id) >= 0) persist(); });
 document.addEventListener('change', function(e){ if (e.target && e.target.id && FIELDS.indexOf(e.target.id) >= 0) persist(); });
@@ -561,9 +613,9 @@ function gen(){
   window.scrollTo(0, 0);
 }
 
-// passcode lock
-var LOCK_KEY = 'fp_lock_v1';
-var lockBuf = '', lockStage = '', lockPin1 = '', lockSalt = '';
+// passcode lock + encryption at rest
+var LOCK_KEY = 'fp_lock_v1'; // legacy v5 hash record, upgraded on first unlock
+var lockBuf = '', lockStage = '', lockPin1 = '';
 function lockStored(){ try { return JSON.parse(localStorage.getItem(LOCK_KEY) || 'null'); } catch(e){ return null; } }
 function lockHash(salt, pin){
   var str = salt + '::' + pin;
@@ -579,11 +631,12 @@ function lockShow(stage){
   lockStage = stage; lockBuf = '';
   var T = document.getElementById('lockTitle'), S = document.getElementById('lockSub'), A = document.getElementById('lockAlt1'), M = document.getElementById('lockMsg');
   M.textContent = '';
-  if (stage === 'unlock'){ T.textContent = '輸入密碼'; S.textContent = '請輸入 6 位數密碼解鎖'; A.textContent = '忘記密碼？'; }
-  else if (stage === 'set1'){ T.textContent = '設定密碼鎖'; S.textContent = '請設定 6 位數密碼，保護客戶資料'; A.textContent = '暫不設定'; }
+  if (stage === 'unlock'){ T.textContent = '輸入密碼'; S.textContent = '請輸入 6 位數密碼解鎖並解密資料'; A.textContent = '忘記密碼？'; }
+  else if (stage === 'set1'){ T.textContent = '設定密碼鎖'; S.textContent = '請設定 6 位數密碼，客戶資料將以此密碼加密保存'; A.textContent = '暫不設定'; }
   else if (stage === 'set2'){ T.textContent = '再輸入一次'; S.textContent = '確認您的 6 位數密碼'; A.textContent = '返回重設'; }
+  else if (stage === 'import'){ T.textContent = '輸入備份密碼'; S.textContent = '此備份檔已加密，請輸入匯出時使用的 6 位數密碼'; A.textContent = '取消匯入'; }
   document.getElementById('forgotBtn').style.display = (stage === 'forgot') ? 'block' : 'none';
-  if (stage === 'forgot'){ T.textContent = '忘記密碼'; S.textContent = '忘記密碼無法解鎖，只能清除此裝置上的全部資料後重新開始。若之前按過「匯出備份」，清除後可再匯入。'; A.textContent = '返回輸入密碼'; }
+  if (stage === 'forgot'){ T.textContent = '忘記密碼'; S.textContent = '忘記密碼無法解鎖，只能清除此裝置上的全部資料後重新開始。若之前按過「匯出備份」，清除後可用備份密碼匯入。'; A.textContent = '返回輸入密碼'; }
   lockDraw();
   document.documentElement.classList.add('locked');
 }
@@ -600,26 +653,68 @@ function lockKey(k){
   if (lockBuf.length >= 6) return;
   lockBuf += k; lockDraw();
 }
+function newSecRec(){ return {v:1, kdf:'PBKDF2', hash:'SHA-256', iter: 120000, salt: b64e(crypto.getRandomValues(new Uint8Array(16))), iv:'', ct:''}; }
+function activateEncryption(pin, doneMsg){
+  var M = document.getElementById('lockMsg');
+  M.textContent = '加密中，請稍候…';
+  var rec = newSecRec();
+  store(); // make sure memStore holds current data
+  deriveKey(pin, rec.salt, rec.iter).then(function(key){
+    sessionKey = key; secRec = rec;
+    try { localStorage.removeItem(LOCK_KEY); localStorage.removeItem('fp_lock_skip'); } catch(e){}
+    return persistSec();
+  }).then(function(){
+    try { localStorage.removeItem(LS); localStorage.removeItem(LSM); } catch(e){}
+    document.documentElement.classList.remove('locked');
+    M.textContent = '';
+    if (doneMsg) say(doneMsg);
+  });
+}
 function lockSubmit(){
   var M = document.getElementById('lockMsg');
   if (lockBuf.length !== 6){ M.textContent = '請輸入 6 位數字'; return; }
   if (lockStage === 'set1'){ lockPin1 = lockBuf; lockShow('set2'); return; }
   if (lockStage === 'set2'){
     if (lockBuf !== lockPin1){ M.textContent = '兩次輸入不同，請重新設定'; lockShow('set1'); return; }
-    lockSalt = String(Date.now()) + String(Math.floor(Math.random() * 1e9));
-    var pin = lockBuf;
-    lockHash(lockSalt, pin).then(function(h){
-      try { localStorage.setItem(LOCK_KEY, JSON.stringify({salt: lockSalt, hash: h})); localStorage.removeItem('fp_lock_skip'); } catch(e){}
-      document.documentElement.classList.remove('locked');
-      say('密碼鎖已設定');
+    activateEncryption(lockBuf, '密碼鎖已設定，客戶資料已加密保存');
+    return;
+  }
+  if (lockStage === 'import'){
+    var o = pendingImport, pinI = lockBuf;
+    if (!o){ document.documentElement.classList.remove('locked'); return; }
+    M.textContent = '解密中，請稍候…';
+    deriveKey(pinI, o.salt, o.iter).then(function(key){
+      decBlob(key, o).then(function(payload){
+        pendingImport = null;
+        document.documentElement.classList.remove('locked');
+        M.textContent = '';
+        if (payload && payload.store) mergeImport(payload.store);
+        else say('檔案格式不對');
+      }, function(){ document.getElementById('lockMsg').textContent = '密碼錯誤或備份檔不符'; lockBuf = ''; lockDraw(); });
     });
     return;
   }
   if (lockStage === 'unlock'){
+    var sr = secStored();
+    if (sr){
+      var pin = lockBuf;
+      M.textContent = '解鎖中，請稍候…';
+      deriveKey(pin, sr.salt, sr.iter).then(function(key){
+        decBlob(key, sr).then(function(payload){
+          sessionKey = key; secRec = sr;
+          memStore = payload.store || {}; memCurrent = payload.current || null;
+          try { localStorage.removeItem(LS); localStorage.removeItem(LSM); } catch(e){}
+          document.documentElement.classList.remove('locked');
+          M.textContent = '';
+          bootDashboard();
+        }, function(){ document.getElementById('lockMsg').textContent = '密碼錯誤，請再試一次'; lockBuf = ''; lockDraw(); });
+      });
+      return;
+    }
     var st = lockStored();
-    if (!st){ document.documentElement.classList.remove('locked'); return; }
+    if (!st){ document.documentElement.classList.remove('locked'); bootDashboard(); return; }
     lockHash(st.salt, lockBuf).then(function(h){
-      if (h === st.hash){ document.documentElement.classList.remove('locked'); }
+      if (h === st.hash){ activateEncryption(lockBuf, '已升級為加密保存'); bootDashboard(); }
       else { document.getElementById('lockMsg').textContent = '密碼錯誤，請再試一次'; lockBuf = ''; lockDraw(); }
     });
   }
@@ -628,26 +723,30 @@ function lockAlt(){
   if (lockStage === 'unlock'){ lockShow('forgot'); return; }
   if (lockStage === 'forgot'){ lockShow('unlock'); return; }
   if (lockStage === 'set2'){ lockShow('set1'); return; }
-  if (lockStage === 'set1'){ try { localStorage.setItem('fp_lock_skip', '1'); } catch(e){} document.documentElement.classList.remove('locked'); say('已略過密碼鎖；隨時可按「密碼鎖」按鈕設定'); }
+  if (lockStage === 'import'){ pendingImport = null; document.documentElement.classList.remove('locked'); return; }
+  if (lockStage === 'set1'){ try { localStorage.setItem('fp_lock_skip', '1'); } catch(e){} document.documentElement.classList.remove('locked'); say('已略過密碼鎖：資料未加密，僅存在此裝置瀏覽器。隨時可按「密碼鎖」設定密碼加密'); }
 }
 function forgotClear(){
   arm(document.getElementById('forgotBtn'), '確定清除全部資料？再按一次', function(){
-    try { localStorage.removeItem(LOCK_KEY); localStorage.removeItem(LS); localStorage.removeItem(LSM); localStorage.removeItem('fp_lock_skip'); } catch(e){}
+    try { localStorage.removeItem(LOCK_KEY); localStorage.removeItem(SEC_KEY); localStorage.removeItem(LS); localStorage.removeItem(LSM); localStorage.removeItem('fp_lock_skip'); } catch(e){}
     location.reload();
   });
 }
 function openLockSetup(){ lockShow('set1'); }
 
 // init
-(function(){
+function bootDashboard(){
   var s = store();
   if (!s['黃先生家庭（範例）']) { s['黃先生家庭（範例）'] = collect(); saveStore(s); }
   var last = getMetaCurrent();
   if (last && s[last]) current = last;
   refreshSel();
   loadClient();
-  if (lockStored()) lockShow('unlock');
-  else { try { if (localStorage.getItem('fp_lock_skip') !== '1') lockShow('set1'); } catch(e){} }
+}
+(function(){
+  if (secStored() || lockStored()){ lockShow('unlock'); return; }
+  bootDashboard();
+  try { if (localStorage.getItem('fp_lock_skip') !== '1') lockShow('set1'); } catch(e){}
 })();
 </script>
 <script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js").catch(function(){}); }</script></body>
