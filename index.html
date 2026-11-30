@@ -478,9 +478,9 @@ var ICONS = {
 };
 function iconFor(h1){ return ICONS[h1] || ICONS['行動清單']; }
 function polish(R){
-  R = R.replace(/<div class="head"><span class="pill">([^<]*)<\/span><h1>([^<]*)<\/h1><div class="sub">([\s\S]*?)<\/div><\/div>/g,
+  R = R.replace(/<div class="head"><span class="pill">([^<]*)<\/span><h1>([^<]*)<\/h1>(?:<div class="sub">([\s\S]*?)<\/div>)?<\/div>/g,
     function(m, pill, h1, sub){
-      return '<div class="head headx"><div class="hicon">' + iconFor(h1) + '</div><div class="htext"><span class="pill">' + pill + '</span><h1>' + h1 + '</h1><div class="sub">' + sub + '</div></div></div>';
+      return '<div class="head headx"><div class="hicon">' + iconFor(h1) + '</div><div class="htext"><span class="pill">' + pill + '</span><h1>' + h1 + '</h1><div class="sub">' + (sub || '') + '</div></div></div>';
     });
   R = R.replace('<div style="margin-top:70px;"><span class="pill">全方位家庭理財規劃</span>',
     '<div style="margin-top:48px;"><div class="cover-emblem">' + ICONS.cover + '</div><span class="pill">全方位家庭理財規劃</span>');
