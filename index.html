@@ -152,7 +152,7 @@ html.locked body { overflow:hidden; }
 </div>
 <div class="wrap">
   <h1 class="app">理財規劃儀表板</h1>
-  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v22・2026-11-30）</span></div>
+  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v23・2026-11-30）</span></div>
 
   <div class="toolbar">
     <select class="client" id="clientSel" onchange="loadClient()"></select>
@@ -277,6 +277,8 @@ html.locked body { overflow:hidden; }
   
 
   <button class="btn green big" onclick="gen()">產生報告書</button>
+  <div class="card" style="margin-top:14px; text-align:center;"><button class="btn" type="button" onclick="toggleCalcDoc()">計算說明：每個數字怎麼算的（點此展開／收合）</button></div>
+  <div id="calcdoc" style="display:none;"></div>
   <div class="note">設定密碼鎖後，資料會以密碼加密（AES-GCM）儲存在本機瀏覽器，不會上傳；未設密碼則資料未加密。換裝置或清除 Safari 資料前，請先按「匯出備份」（備份檔同樣以密碼加密）。產生後按「存成 PDF / 列印」即可儲存 PDF 或列印。</div>
 </div>
 
@@ -623,6 +625,120 @@ function polish(R){
     '<div style="margin-top:48px;"><div class="cover-emblem">' + ICONS.cover + '</div><span class="pill">全方位家庭理財規劃</span>');
   return R;
 }
+
+function toggleCalcDoc(){
+  var el = document.getElementById('calcdoc');
+  if (el.style.display === 'block'){ el.style.display = 'none'; return; }
+  el.innerHTML = calcDocHtml();
+  el.style.display = 'block';
+  el.scrollIntoView({behavior:'smooth', block:'start'});
+}
+// 欄位與計算對照表：所有公式用白話寫出，範例數字即時代入目前表單值（與報告完全一致）。
+function calcDocHtml(){
+  recalcDerived();
+  var c = compute();
+  var cpi = n('h_cpi'), ror = n('h_ror');
+  var retYrs = Math.max(0, n('g_retage') - n('m1_age'));
+  var nYears = Math.max(0, n('h_life') - n('g_retage'));
+  var w0 = n('g_retmon') * 12 * Math.pow(1 + cpi / 100, retYrs);
+  var dcaWan = n('i_dca') * 12 / 10000;
+  var s0 = simCashflow(n('g_pmnow')), s1 = simCashflow(n('g_pmnew'));
+  function row(name, badge, cls, desc, ex){
+    return '<div style="padding:10px 0; border-top:1px solid rgba(120,130,150,.25);"><b style="font-size:19px;">' + name + '</b> <span class="tag ' + cls + '">' + badge + '</span>'
+      + '<div class="sm" style="margin-top:3px; line-height:1.75;">' + desc + '</div>'
+      + (ex ? '<div class="sm" style="margin-top:2px; line-height:1.75;"><span class="tag t-orange">範例代入</span> ' + ex + '</div>' : '')
+      + '</div>';
+  }
+  function grp(t){ return '<div style="margin-top:16px; font-size:20px; font-weight:900;">' + t + '</div>'; }
+  var H = '<div class="card" style="margin-top:16px;"><b style="font-size:23px;">欄位與計算對照表</b>'
+    + '<div class="sm" style="margin-top:6px; line-height:1.75;">所有數字都來自同一套假設（通膨 ' + cpi + '%、投資報酬率 ' + ror + '%、規劃餘命 ' + n('h_life') + ' 歲）。「必填」共 ' + REQ.length + ' 項，空白會在產生報告時提示；「選填」留空不影響其他數字；「自動」由系統推算、唯讀，不須填寫。以下範例代入的是目前表單的實際數值。</div>';
+
+  H += grp('一、輸入欄位');
+  H += grp('假設');
+  H += row('通貨膨脹率', '必填', 't-red', '所有「現值換成終值」的膨脹倍率。', cpi + '%：今天的 1 萬，10 年後要 ' + fmt(Math.pow(1 + cpi / 100, 10), 2) + ' 萬才買得到同樣的東西');
+  H += row('投資報酬率', '必填', 't-red', '資產池每年的複利成長率，也是「終值折回現值」的折現率。', '資產池每年 ×(1＋' + ror + '%)');
+  H += row('規劃餘命', '必填', 't-red', '模擬與退休提領的終點年齡。', '模擬本人 ' + n('m1_age') + ' 歲到 ' + n('h_life') + ' 歲，共 ' + Math.max(0, n('h_life') - n('m1_age')) + ' 年');
+  H += grp('客戶基本資料');
+  H += row('姓名・面談日期・顧問・版本', '選填', 't-gray', '只顯示在報告封面，不影響任何數字。');
+  H += grp('家庭成員');
+  H += row('本人年齡', '必填', 't-red', '距退休年數＝退休年齡−本人年齡，是教育金以外多數換算的年數基準。', n('g_retage') + ' − ' + n('m1_age') + ' ＝ ' + retYrs + ' 年');
+  H += row('配偶年齡', '必填', 't-red', '報告與時間軸參考。');
+  H += row('本人／配偶責任分攤比例', '必填', 't-red', '家庭責任額需求與勞保可變現資產，依此比例拆成兩人份額。', n('m1_share') + '% ／ ' + n('m2_share') + '%');
+  H += row('姓名・職業・風險屬性', '選填', 't-gray', '報告文字顯示用。');
+  H += row('本人／配偶年收入（保障區欄位）', '自動', 't-blue', '與收入區的本人／配偶年收入自動同步，不需重複填寫。', fmt(n('i_1')) + ' ／ ' + fmt(n('i_2')) + ' 萬');
+  H += grp('子女');
+  H += row('子女年齡', '必填', 't-red', '報告時間軸分段用。');
+  H += row('距上大學年數', '必填', 't-red', '教育金終值的膨脹年數，也是模擬中支付教育金的年度。', '長子 ' + n('k1_yrs') + ' 年後、長女 ' + n('k2_yrs') + ' 年後');
+  H += row('子女姓名・學程', '選填', 't-gray', '報告文字顯示用。');
+  H += grp('收入');
+  H += row('本人・配偶・被動收入（年收入）', '必填', 't-red', '年度結餘＝收入合計−支出合計；被動收入是「財務自由度」的分子。', '收入合計 ' + fmt(c.inc) + ' 萬/年');
+  H += grp('支出');
+  H += row('生活費・旅遊・房貸・保費・稅費（年支出）', '必填', 't-red', '月支出＝五項合計÷12，是預備金月數、房貸負擔率、家庭責任額的基準。', '支出合計 ' + fmt(c.exp) + ' 萬/年，月支出約 ' + fmt(c.monExp, 1) + ' 萬');
+  H += grp('資產與負債');
+  H += row('現金定存・股票基金・投資型保單・儲蓄險', '必填', 't-red', '四項合計＝模擬的「可運用資產池」起點。', fmt(n('a_cash')) + '＋' + fmt(n('a_stock')) + '＋' + fmt(n('a_ilp')) + '＋' + fmt(n('a_save')) + ' ＝ ' + fmt(c.pool) + ' 萬');
+  H += row('自用住宅・其他資產', '必填', 't-red', '計入總資產（贈與門檻判斷用），但不進模擬資金池（自住房不變現）。', '總資產 ' + fmt(c.assets) + ' 萬');
+  H += row('房貸餘額', '必填', 't-red', '負債比率與家庭責任額的組成。', fmt(n('l_mort')) + ' 萬');
+  H += row('台股占比', '必填', 't-red', '超過 50% 時報告會提示單一市場集中度偏高。', n('a_tw') + '%');
+  H += grp('保障');
+  H += row('已備壽險（本人／配偶）・勞保與可變現・喪葬費・家庭責任年限', '必填', 't-red', '家庭責任額與保障缺口的組成（公式見下）。');
+  H += grp('目標與提撥');
+  H += row('預備金月數', '必填', 't-red', '緊急預備金＝月支出×月數。', fmt(c.monExp, 1) + ' × ' + n('g_em') + ' ＝ ' + fmt(c.pvEm) + ' 萬');
+  H += row('子女教育金現值（兩筆）', '必填', 't-red', '今天幣值，系統自動換算終值。');
+  H += row('退休年齡・退休後每月生活費', '必填', 't-red', '每月生活費是現值，系統自動換算退休時需求終值。');
+  H += row('旅遊基金現值', '必填', 't-red', '今天幣值，系統自動換算終值。');
+  H += row('每月定期定額投資', '必填', 't-red', '每年投入＝每月金額×12，進模擬資金池（兩情境相同），累積終值自動計算。');
+  H += row('退休提撥（目前／建議）', '必填', 't-red', '兩種模擬情境的每年投入差異：維持現況用「目前」、依建議用「建議」。');
+  H += row('每年贈與稅免稅額', '必填', 't-red', '贈與逐年提領的上限；預設 244 萬（財政部公告現行額度），顧問可修改。');
+  H += row('分年贈與總額現值', '選填', 't-gray', '留空＝無贈與規劃，不進目標、模擬、達成率與報告表格。資產超過遺產稅免稅額（現行 1,333 萬）時較有規劃必要。');
+  H += row('贈與準備起始（年後）', '選填', 't-gray', '總額終值的膨脹年數，也是模擬開始提領的年度；預設 10 年。');
+
+  H += grp('二、自動計算欄位（唯讀，系統推算）');
+  H += row('子女教育金終值', '自動', 't-blue', '現值 × (1＋通膨率)^距離年數。',
+    fmt(n('g_edu1pv')) + ' × (1＋' + cpi + '%)^' + n('k1_yrs') + ' ＝ ' + fmt(n('g_edu1')) + ' 萬；' + fmt(n('g_edu2pv')) + ' × (1＋' + cpi + '%)^' + n('k2_yrs') + ' ＝ ' + fmt(n('g_edu2')) + ' 萬');
+  H += row('旅遊基金終值', '自動', 't-blue', '現值 × (1＋通膨率)^至退休年數。', fmt(n('g_travpv')) + ' × (1＋' + cpi + '%)^' + retYrs + ' ＝ ' + fmt(n('g_trav')) + ' 萬');
+  H += row('贈與總額終值', '自動', 't-blue', '總額現值 × (1＋通膨率)^起始年。', n('g_gift') > 0 ? fmt(n('g_giftpv')) + ' × (1＋' + cpi + '%)^' + n('g_giftyrs') + ' ＝ ' + fmt(n('g_gift')) + ' 萬' : '目前留空，無贈與規劃');
+  H += row('贈與完成所需年數', '自動', 't-blue', '總額終值 ÷ 每年免稅額，無條件進位。', n('g_gift') > 0 ? fmt(n('g_gift')) + ' ÷ ' + fmt(n('g_giftfree')) + ' ＝ ' + fmt(n('g_giftyrs_need')) + ' 年' : '目前留空，無贈與規劃');
+  H += row('定期定額累積終值', '自動', 't-blue', '每月金額×12 × [((1＋投資報酬率)^至退休年數 − 1) ÷ 投資報酬率]；此終值已包含在模擬資金池內，不是額外一筆。',
+    fmt(n('i_dca')) + ' 元 × 12 ＝ ' + fmt(dcaWan, 1) + ' 萬/年，× [((1＋' + ror + '%)^' + retYrs + ' −1)÷' + ror + '%] ＝ ' + fmt(n('i_dcafv')) + ' 萬');
+  H += row('退休金需求終值', '自動', 't-blue', '退休首年提領額（每月生活費×12×(1＋通膨率)^至退休年數），再以實質報酬率 (1＋報酬率)÷(1＋通膨率) 折現成退休時點的年金現值，給付至餘命。',
+    '首年提領＝' + n('g_retmon') + ' × 12 × (1＋' + cpi + '%)^' + retYrs + ' ＝ ' + fmt(w0) + ' 萬/年；' + nYears + ' 年年金現值＝' + fmt(n('g_ret')) + ' 萬');
+  H += row('子女教育總預備', '自動', 't-blue', '兩筆教育金終值合計（家庭責任額用）。', fmt(n('g_edu1')) + '＋' + fmt(n('g_edu2')) + ' ＝ ' + fmt(n('p_edu')) + ' 萬');
+  H += row('每月保費參考', '自動', 't-blue', '年生活費 ÷ 12。', fmt(n('e_live')) + ' ÷ 12 ＝ ' + fmt(n('p_monthly'), 1) + ' 萬');
+  H += row('房貸月付', '自動', 't-blue', '年房貸支出換算成每月元數。', fmt(n('e_mort')) + ' 萬 × 10000 ÷ 12 ＝ ' + fmt(n('l_mortpay')) + ' 元');
+
+  H += grp('三、報告上的結果數字');
+  H += row('緊急預備金（個月）', '健檢指標', 't-green', '現金定存 ÷ 月支出；參考值 ≥ 6 個月。', fmt(n('a_cash')) + ' ÷ ' + fmt(c.monExp, 1) + ' ＝ ' + fmt(c.emMonths, 1) + ' 個月');
+  H += row('負債比率', '健檢指標', 't-green', '房貸餘額 ÷ 總資產；參考值 < 50%。', fmt(n('l_mort')) + ' ÷ ' + fmt(c.assets) + ' ＝ ' + fmt(c.debtRatio, 1) + '%');
+  H += row('房貸負擔率', '健檢指標', 't-green', '房貸月付 ÷ 月收入；參考值 ≤ 33%。', fmt(n('l_mortpay')) + ' 元 ÷ ' + fmt(c.inc / 12 * 10000) + ' 元 ＝ ' + fmt(c.mortRate, 1) + '%');
+  H += row('淨儲蓄率', '健檢指標', 't-green', '（年收入−年支出）÷ 年收入；參考值 ≥ 10%。', '(' + fmt(c.inc) + '−' + fmt(c.exp) + ') ÷ ' + fmt(c.inc) + ' ＝ ' + fmt(c.surrate, 1) + '%');
+  H += row('財務自由度', '健檢指標', 't-green', '被動收入 ÷ 年支出，趨近 100% 為佳。', fmt(n('i_3')) + ' ÷ ' + fmt(c.exp) + ' ＝ ' + fmt(c.freeRate, 1) + '%');
+  H += row('家庭責任額需求', '報告數字', 't-green', '年生活費×責任年限 ＋ 教育金終值合計 ＋ 房貸餘額 ＋ 喪葬費，再依分攤比例拆成兩人份額。',
+    fmt(n('e_live')) + ' × ' + n('p_years') + ' ＋ ' + fmt(n('p_edu')) + ' ＋ ' + fmt(n('l_mort')) + ' ＋ ' + fmt(n('p_funeral')) + ' ＝ ' + fmt(c.need) + ' 萬');
+  H += row('保障缺口（本人／配偶）', '報告數字', 't-green', '份額需求 − 已備壽險 − 勞保與可變現份額；建議加保額＝本人缺口以 50 萬為單位無條件進位。',
+    '本人：' + fmt(c.need1) + ' − ' + fmt(n('p_life1')) + ' − ' + fmt(c.ready1) + ' ＝ ' + fmt(c.gap1) + ' 萬 → 建議 ' + fmt(c.addLife) + ' 萬');
+  var pvGiftEx = '目前留空，無贈與規劃';
+  if (c.giftNyrs > 0){
+    var parts = [], rem = n('g_gift');
+    for (var gk = 0; gk < c.giftNyrs; gk++){ var pay = Math.min(n('g_giftfree'), rem); rem -= pay; parts.push(fmt(pay) + '÷(1＋' + ror + '%)^' + (n('g_giftyrs') + gk)); }
+    pvGiftEx = parts.join(' ＋ ') + ' ≈ ' + fmt(c.pvGift) + ' 萬';
+  }
+  H += row('各目標現值', '報告數字', 't-green', '終值 ÷ (1＋投資報酬率)^距離年數，代表「今天要準備多少」。贈與因分年提領，現值＝各年提領額分別折現後合計。',
+    '教育 ' + fmt(c.pvEdu1) + '＋' + fmt(c.pvEdu2) + '、退休 ' + fmt(c.pvRet) + '、旅遊 ' + fmt(c.pvTrav) + '、贈與 ' + pvGiftEx);
+  H += row('目標達成率', '模擬結果', 't-green', '各目標「可支應金額」合計 ÷ 「需求」合計，上限 100%；分年贈與留空時不列入。', '維持現況 ' + s0.rate + '% ／ 依建議 ' + s1.rate + '%');
+  H += row('退休時資產累積', '模擬結果', 't-green', '資產池逐年模擬到退休年度的餘額（含定期定額與退休提撥投入、扣除各目標支付）。', fmt(s0.ret) + ' → ' + fmt(s1.ret) + ' 萬');
+  H += row('資金缺口年齡', '模擬結果', 't-green', '模擬中資產池首次轉負的年齡；全程為正則顯示餘命歲數。', s0.gapAge + ' 歲 → ' + s1.gapAge + ' 歲');
+
+  H += grp('四、模擬引擎：每一年的資金流順序');
+  H += '<div class="sm" style="line-height:1.9; margin-top:6px;">'
+    + '1️⃣ 年初：資產池 ×(1＋投資報酬率)<br>'
+    + '2️⃣ 退休前：每年 ＋（每月定期定額＋每月退休提撥）×12；維持現況用目前提撥、依建議用建議提撥，其餘結餘視為花費<br>'
+    + '3️⃣ 目標支付：預備金視為現在到位；教育金於距離年數年度、旅遊於退休年度以終值自池中支付；分年贈與自起始年度起，每年提領不超過免稅額直到總額完成；池中不夠時只支付付得起的部分<br>'
+    + '4️⃣ 退休後：停止投入與薪資，每年 − 退休後每月生活費×12×(1＋通膨率)^年數<br>'
+    + '5️⃣ 資產池首次轉負的年齡＝資金缺口年齡</div>';
+  H += '</div>';
+  return H;
+}
+
 function gen(){
   var missing = [], firstEl = null;
   REQ.forEach(function(id){
@@ -829,6 +945,7 @@ function gen(){
     + '退休需求以「退休時點資產池餘額」與需求終值比較；退休後每年自資產池提領「退休後每月生活費×12」，按通膨率逐年調整，模擬至規劃餘命。<br>'
     + '資金缺口出現年齡＝資產池首次轉負的年齡；全程不缺錢則顯示餘命歲數。達成率為各目標可支應比例依需求金額加權，上限 100%。<br>'
     + '以上為簡化估算，未計稅負與保費變動、市場波動，實際結果請以完整財務模擬為準。</div></div>'
+    + calcDocHtml()
     + '<div class="card" style="margin-top:14px;"><b style="font-size:22px;">名詞解釋</b><div class="sm" style="margin-top:8px; line-height:1.8;">'
     + '<b style="color:#7dd3fc;">緊急預備金</b>：收入中斷時可立即動用的資金<br>'
     + '<b style="color:#7dd3fc;">家庭責任額</b>：支柱發生風險時，維持家人生活與承諾所需總額<br>'
