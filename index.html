@@ -70,6 +70,13 @@ h1 { font-size:46px; font-weight:900; margin-top:14px; }
 .stepnum { width:44px; height:44px; border-radius:12px; background:#2b4acb; color:#fff; display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:900; flex:none; }
 .arrow { color:#f5c542; font-size:30px; font-weight:900; }
 h3.sec { font-size:26px; font-weight:900; margin:18px 0 12px; color:#cdd9f5; }
+/* ===== report icons & polish ===== */
+.headx { display:flex; align-items:flex-start; gap:20px; }
+.hicon { width:76px; height:76px; border-radius:22px; background:#e8effd; color:#1b3a6b; display:flex; align-items:center; justify-content:center; flex:none; }
+.hicon svg { width:44px; height:44px; }
+#report .page::before { content:''; display:block; margin:-38px -40px 22px; height:8px; background:linear-gradient(90deg,#1b3a6b 0%,#3f6fd1 55%,#b8860b 100%); border-radius:18px 18px 0 0; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.cover-emblem { width:120px; height:120px; border-radius:32px; background:#e8effd; color:#1b3a6b; display:flex; align-items:center; justify-content:center; margin-bottom:26px; }
+.cover-emblem svg { width:72px; height:72px; }
 /* ===== light professional finance palette for report (printable) ===== */
 #report .page { background:#ffffff !important; border:1px solid #d9e1f0; box-shadow:0 4px 24px rgba(20,40,90,.08); color:#22314f; }
 #report h1, #report h3.sec { color:#14264a !important; }
@@ -138,7 +145,7 @@ html.locked body { overflow:hidden; }
 </div>
 <div class="wrap">
   <h1 class="app">理財規劃儀表板</h1>
-  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v10・2026-11-30）</span></div>
+  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v11・2026-11-30）</span></div>
 
   <div class="toolbar">
     <select class="client" id="clientSel" onchange="loadClient()"></select>
@@ -450,6 +457,35 @@ function footBar(){
     return '<div class="foot">本頁所有人物與數字皆為<span class="mark">虛構範例</span>，僅作為格式示範；實際交付時請置換為客戶本人資料。</div>';
   return '<div class="foot">機密文件，僅供委託人本人閱覽。所有數值為依提供資料與假設之推估，不代表實際結果，亦非投資績效之承諾。</div>';
 }
+
+// ===== section icons (hand-drawn inline SVG, stroke style, no external assets) =====
+function _svg(inner){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg>'; }
+var ICONS = {
+  '這份報告書是什麼？': _svg('<path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6l7-3z"/><polyline points="9 12 11.2 14.2 15.2 10"/>'),
+  '認識這個家': _svg('<circle cx="8.5" cy="8" r="3"/><circle cx="16" cy="9" r="2.4"/><path d="M3.5 20c0-3 2.4-5 5-5s5 2 5 5"/><path d="M13.5 20c.3-2.4 2-4 4-4 2.2 0 4 1.7 4 4"/>'),
+  '家庭財務快照': _svg('<circle cx="12" cy="12" r="9"/><path d="M12 3v9h9"/><path d="M12 12l6.5-6.5"/>'),
+  '財務健檢儀表板': _svg('<path d="M4 15a8 8 0 1 1 16 0"/><line x1="12" y1="15" x2="16" y2="9"/><circle cx="12" cy="15" r="1.4"/>'),
+  '夢想清單與時間軸': _svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>'),
+  '缺口在哪裡？': _svg('<path d="M12 4L2.5 20h19L12 4z"/><line x1="12" y1="10" x2="12" y2="14"/><circle cx="12" cy="17" r="0.6"/>'),
+  '退休藍圖': _svg('<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><circle cx="12" cy="14.5" r="2.5"/>'),
+  '三大策略・六項行動': _svg('<polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/><line x1="3" y1="21" x2="9" y2="21"/>'),
+  '目標調整對照': _svg('<polyline points="4 7 20 7"/><polyline points="16 3 20 7 16 11"/><polyline points="20 17 4 17"/><polyline points="8 13 4 17 8 21"/>'),
+  '規劃前 vs 規劃後': _svg('<line x1="3" y1="20" x2="21" y2="20"/><line x1="6.5" y1="20" x2="6.5" y2="12"/><line x1="12" y1="20" x2="12" y2="8"/><line x1="17.5" y1="20" x2="17.5" y2="4"/>'),
+  '行動清單': _svg('<rect x="5" y="4" width="14" height="17" rx="2"/><polyline points="9 10 11 12 15 8"/><line x1="9" y1="16" x2="15" y2="16"/>'),
+  '定期檢視機制': _svg('<rect x="4" y="5" width="16" height="16" rx="2"/><line x1="4" y1="10" x2="20" y2="10"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/><polyline points="9 15 11 17 15 13"/>'),
+  '假設・名詞・提醒': _svg('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5v-15z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H19"/><line x1="9" y1="7.5" x2="15" y2="7.5"/>'),
+  'cover': _svg('<path d="M3 11l9-8 9 8"/><path d="M5.5 9.5V21h13V9.5"/><path d="M12 12l3.5 1.5v2.3c0 2.2-1.5 3.7-3.5 4.4-2-.7-3.5-2.2-3.5-4.4v-2.3L12 12z"/>')
+};
+function iconFor(h1){ return ICONS[h1] || ICONS['行動清單']; }
+function polish(R){
+  R = R.replace(/<div class="head"><span class="pill">([^<]*)<\/span><h1>([^<]*)<\/h1><div class="sub">([\s\S]*?)<\/div><\/div>/g,
+    function(m, pill, h1, sub){
+      return '<div class="head headx"><div class="hicon">' + iconFor(h1) + '</div><div class="htext"><span class="pill">' + pill + '</span><h1>' + h1 + '</h1><div class="sub">' + sub + '</div></div></div>';
+    });
+  R = R.replace('<div style="margin-top:70px;"><span class="pill">全方位家庭理財規劃</span>',
+    '<div style="margin-top:48px;"><div class="cover-emblem">' + ICONS.cover + '</div><span class="pill">全方位家庭理財規劃</span>');
+  return R;
+}
 function gen(){
   persist();
   var c = compute();
@@ -630,7 +666,7 @@ function gen(){
     + '<div class="sm" style="margin-top:8px; line-height:1.7;">交付客戶前請核對所有資料；涉及商品內容依所屬公司文宣審查與招攬規範辦理，不得保證獲利；投資型保單務必揭露風險與費用；CFP® 標誌須為有效持證人使用；客戶個資之蒐集處理利用應留存告知與同意紀錄。</div></div>'
     + '<div class="foot">本報告由理財規劃儀表板產生，資料僅儲存於產生報告之裝置。</div></div>';
 
-  document.getElementById('report').innerHTML = R;
+  document.getElementById('report').innerHTML = polish(R);
   document.body.classList.add('show-report');
   document.getElementById('reportBar').style.display = 'block';
   window.scrollTo(0, 0);
