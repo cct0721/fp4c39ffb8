@@ -116,7 +116,7 @@ html.locked body { overflow:hidden; }
 </div>
 <div class="wrap">
   <h1 class="app">理財規劃儀表板</h1>
-  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v7・2026-11-30）</span></div>
+  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v8・2026-11-30）</span></div>
 
   <div class="toolbar">
     <select class="client" id="clientSel" onchange="loadClient()"></select>
@@ -611,6 +611,7 @@ function gen(){
   document.body.classList.add('show-report');
   document.getElementById('reportBar').style.display = 'block';
   window.scrollTo(0, 0);
+  prepPDF();
 }
 
 // passcode lock + encryption at rest
@@ -752,41 +753,62 @@ function bootDashboard(){
 <script src="html2canvas.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
 <script>
-function dlPDF(){
+var pdfFile = null, pdfBuilding = false;
+function prepPDF(){
+  pdfFile = null;
   var btn = document.getElementById('pdfBtn');
-  if (!window.html2canvas || !window.jspdf){ say('PDF 元件尚未載入，請稍候再按一次'); return; }
+  if (!btn) return;
+  if (!window.html2canvas || !window.jspdf){ btn.textContent = 'PDF 元件尚未載入'; return; }
   var pages = document.querySelectorAll('#report .page');
-  if (!pages.length){ say('請先按「產生報告書」'); return; }
-  btn.disabled = true; btn.textContent = '產生 PDF 中…';
-  say('正在產生 PDF（共 ' + pages.length + ' 頁，請稍候）');
+  if (!pages.length) return;
+  pdfBuilding = true;
+  btn.disabled = true;
+  btn.textContent = 'PDF 準備中…';
   var pdf = new jspdf.jsPDF({unit:'pt', format:[720,900], compress:true});
   var i = 0;
-  function fail(){ btn.disabled = false; btn.textContent = '存成 PDF / 列印'; say('PDF 產生失敗，請再試一次'); }
-  function finish(){
-    try {
-      var blob = pdf.output('blob');
-      var fname = '家庭理財規劃報告書.pdf';
-      var file = new File([blob], fname, {type:'application/pdf'});
-      btn.disabled = false; btn.textContent = '存成 PDF / 列印';
-      if (navigator.canShare && navigator.canShare({files: [file]})){
-        navigator.share({files: [file], title: fname}).then(function(){ say('已送出，可選「儲存到檔案」或「列印」'); }).catch(function(e){ if (e && e.name !== 'AbortError') dl(blob, fname); });
-      } else { dl(blob, fname); }
-    } catch(e){ fail(); }
-  }
-  function dl(blob, fname){
-    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; a.click();
-    say('PDF 已產生，請查看下載項目');
-  }
-  function next(){
-    if (i >= pages.length){ finish(); return; }
-    btn.textContent = '產生 PDF 中… ' + (i+1) + '/' + pages.length;
+  (function next(){
+    if (i >= pages.length){
+      try { pdfFile = new File([pdf.output('blob')], '家庭理財規劃報告書.pdf', {type:'application/pdf'}); } catch(e){}
+      pdfBuilding = false;
+      btn.disabled = false;
+      btn.textContent = '存成 PDF / 列印';
+      return;
+    }
+    btn.textContent = 'PDF 準備中… ' + (i+1) + '/' + pages.length;
     html2canvas(pages[i], {scale: 2, backgroundColor: '#0d1424', logging: false}).then(function(cv){
       if (i > 0) pdf.addPage([720,900], 'p');
       pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 720, 900);
       i++; next();
-    }, fail);
+    }, function(){ pdfBuilding = false; btn.disabled = false; btn.textContent = '存成 PDF / 列印'; });
+  })();
+}
+function dlPDF(){
+  if (!pdfFile){
+    if (!pdfBuilding) prepPDF();
+    say('PDF 還在準備中，請等幾秒、按鈕變回綠色後再按一次');
+    return;
   }
-  next();
+  if (navigator.canShare && navigator.canShare({files: [pdfFile]})){
+    navigator.share({files: [pdfFile], title: pdfFile.name}).then(function(){
+      say('已送出，可選「儲存到檔案」或「列印」');
+    }).catch(function(e){
+      if (e && e.name !== 'AbortError') offerLink();
+    });
+  } else { offerLink(); }
+}
+function offerLink(){
+  var bar = document.getElementById('reportBar');
+  var old = document.getElementById('pdfLink');
+  if (old) old.remove();
+  var a = document.createElement('a');
+  a.id = 'pdfLink';
+  a.href = URL.createObjectURL(pdfFile);
+  a.target = '_blank';
+  a.download = pdfFile.name;
+  a.textContent = '點這裡開啟 PDF';
+  a.style.cssText = 'display:inline-block;margin-left:10px;color:#fff;background:#2b4acb;padding:12px 18px;border-radius:12px;font-weight:800;text-decoration:none;';
+  bar.appendChild(a);
+  say('已產生 PDF，請點旁邊的藍色連結開啟');
 }
 </script>
 <script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js").catch(function(){}); }</script></body>
