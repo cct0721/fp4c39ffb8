@@ -148,7 +148,7 @@ html.locked body { overflow:hidden; }
 </div>
 <div class="wrap">
   <h1 class="app">理財規劃儀表板</h1>
-  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v14・2026-11-30）</span></div>
+  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v15・2026-11-30）</span></div>
 
   <div class="toolbar">
     <select class="client" id="clientSel" onchange="loadClient()"></select>
@@ -178,6 +178,7 @@ html.locked body { overflow:hidden; }
     <div class="field"><label>退休專戶累積・維持現況（萬）</label><input id="s_ret0" type="number" inputmode="decimal" value="780"><div class="hint">維持現況情境下，模擬到退休年齡時專戶累積的金額（萬元）</div></div>
     <div class="field"><label>退休專戶累積・依建議（萬）</label><input id="s_ret1" type="number" inputmode="decimal" value="1520"><div class="hint">依建議情境下，模擬到退休年齡時專戶累積的金額（萬元）</div></div>
     <div class="field"><label>維持現況資金缺口出現年齡</label><input id="s_gapage" type="number" inputmode="numeric" value="72"><div class="hint">維持現況情境中，現金流首次轉負（錢不夠用）的年齡；若到餘命都不缺，填餘命歲數</div></div>
+    <div style="grid-column:1 / -1;"><button type="button" class="btn gray" style="width:100%;" onclick="estRet()">以公式估算「退休專戶累積」兩欄</button><div class="hint" style="margin-top:6px;">估算假設：退休專戶＝股票基金＋投資型保單＋儲蓄險現值（不含現金定存與自用住宅），以投資報酬率複利到退休年齡，加計每月提撥的年金終值。填入的是估算值，可直接修改；有模擬表數字時以模擬表為準。</div></div>
   </div></details>
   <details open><summary>② 委託資訊</summary><div class="fgrid">
     <div class="field"><label>客戶稱呼</label><input id="c_name" value="黃先生"></div>
@@ -424,6 +425,19 @@ function mergeImport(o){
 document.addEventListener('input', function(e){ if (e.target && e.target.id && FIELDS.indexOf(e.target.id) >= 0) persist(); });
 document.addEventListener('change', function(e){ if (e.target && e.target.id && FIELDS.indexOf(e.target.id) >= 0) persist(); });
 
+function estRet(){
+  var fin = n('a_stock') + n('a_ilp') + n('a_save');
+  var r = n('h_ror') / 100;
+  var yrs = Math.max(1, n('g_retage') - n('m1_age'));
+  var growth = Math.pow(1 + r, yrs);
+  var ann = r > 0 ? (growth - 1) / r : yrs;
+  var e0 = fin * growth + (n('g_pmnow') * 12 / 10000) * ann;
+  var e1 = fin * growth + (n('g_pmnew') * 12 / 10000) * ann;
+  document.getElementById('s_ret0').value = Math.round(e0);
+  document.getElementById('s_ret1').value = Math.round(e1);
+  ['s_ret0','s_ret1'].forEach(function(id){ document.getElementById(id).dispatchEvent(new Event('input', {bubbles:true})); });
+  say('已填入估算值：金融資產 ' + fmt(fin) + ' 萬以 ' + n('h_ror') + '% 複利 ' + yrs + ' 年，加計每月提撥（維持 ' + fmt(n('g_pmnow')) + ' 元／依建議 ' + fmt(n('g_pmnew')) + ' 元）年金終值。可直接修改。');
+}
 function n(id){ var v = parseFloat(document.getElementById(id).value); return isNaN(v) ? 0 : v; }
 function t(id){ return document.getElementById(id).value; }
 function fmt(x, d){ if (d === undefined) d = 0; return Number(x).toLocaleString('zh-TW', {maximumFractionDigits:d, minimumFractionDigits:0}); }
