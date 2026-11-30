@@ -38,6 +38,9 @@ details[open] summary::after { content:'－'; }
 .req { color:#f87171; font-size:13px; font-weight:700; }
 .field.req-missing input, .field.req-missing select { border-color:#e5484d; box-shadow:0 0 0 2px rgba(229,72,77,.4); }
 .hint { font-size:13px; color:#7c8db5; margin-top:5px; line-height:1.55; }
+.simgrid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.simcell { background:#0e1730; border:1px solid #2a3757; border-radius:12px; padding:13px 14px; }
+.simval { font-size:26px; font-weight:900; color:#7dd3fc; margin-top:4px; }
 .hint { grid-column:1/3; font-size:14px; color:#7787ad; }
 .memtitle { grid-column:1/3; font-size:17px; font-weight:700; color:#7dd3fc; margin-top:6px; }
 .note { background:#131c31; border:1px solid #263254; border-radius:14px; padding:14px 18px; color:#8fa0c6; font-size:14px; line-height:1.6; margin-top:16px; }
@@ -148,7 +151,7 @@ html.locked body { overflow:hidden; }
 </div>
 <div class="wrap">
   <h1 class="app">理財規劃儀表板</h1>
-  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v16・2026-11-30）</span></div>
+  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v17・2026-11-30）</span></div>
 
   <div class="toolbar">
     <select class="client" id="clientSel" onchange="loadClient()"></select>
@@ -173,12 +176,13 @@ html.locked body { overflow:hidden; }
     <div class="field"><label>投資報酬率（%）</label><input id="h_ror" type="number" inputmode="decimal" value="4"></div>
     <div class="field"><label>收入成長率（%）</label><input id="h_grow" type="number" inputmode="decimal" value="2"></div>
     <div class="field"><label>規劃平均餘命（歲）</label><input id="h_life" type="number" inputmode="numeric" value="90"></div>
-    <div class="field"><label>目標達成率・維持現況（%）</label><input id="s_rate0" type="number" inputmode="numeric" value="62"><div class="hint">由現金流模擬「維持現況」情境讀出：照目前收支提撥，全部目標可達成的百分比</div></div>
-    <div class="field"><label>目標達成率・依建議（%）</label><input id="s_rate1" type="number" inputmode="numeric" value="100"><div class="hint">同一模擬代入建議方案（提高提撥、調整配置）後的達成率，通常規劃到 100%</div></div>
-    <div class="field"><label>退休專戶累積・維持現況（萬）</label><input id="s_ret0" type="number" inputmode="decimal" value="780"><div class="hint">維持現況情境下，模擬到退休年齡時專戶累積的金額（萬元）</div></div>
-    <div class="field"><label>退休專戶累積・依建議（萬）</label><input id="s_ret1" type="number" inputmode="decimal" value="1520"><div class="hint">依建議情境下，模擬到退休年齡時專戶累積的金額（萬元）</div></div>
-    <div class="field"><label>維持現況資金缺口出現年齡</label><input id="s_gapage" type="number" inputmode="numeric" value="72"><div class="hint">維持現況情境中，現金流首次轉負（錢不夠用）的年齡；若到餘命都不缺，填餘命歲數</div></div>
-    <div style="grid-column:1 / -1;"><button type="button" class="btn gray" style="width:100%;" onclick="estRet()">以公式估算「退休專戶累積」兩欄</button><div class="hint" style="margin-top:6px;">估算假設：退休專戶＝股票基金＋投資型保單＋儲蓄險現值（不含現金定存與自用住宅），以投資報酬率複利到退休年齡，加計每月提撥的年金終值。填入的是估算值，可直接修改；有模擬表數字時以模擬表為準。</div></div>
+    <div style="grid-column:1 / -1;"><div class="simgrid">
+      <div class="simcell"><div class="hint">目標達成率・維持現況</div><div class="simval" id="o_rate0">–</div></div>
+      <div class="simcell"><div class="hint">目標達成率・依建議</div><div class="simval" id="o_rate1">–</div></div>
+      <div class="simcell"><div class="hint">退休專戶累積・維持現況（萬）</div><div class="simval" id="o_ret0">–</div></div>
+      <div class="simcell"><div class="hint">退休專戶累積・依建議（萬）</div><div class="simval" id="o_ret1">–</div></div>
+      <div class="simcell" style="grid-column:1 / -1;"><div class="hint">資金缺口出現年齡（維持現況）</div><div class="simval" id="o_gapage">–</div></div>
+    </div><div class="hint" style="margin-top:6px">模擬結果由內建模型依上方假設即時自動估算（唯讀，不需填寫）：可運用資產（現金定存＋股票基金＋投資型保單＋儲蓄險，不含自用住宅與汽車）以投資報酬率逐年複利；工作期間每年投入「每月提撥×12」（維持現況用目前提撥、依建議用建議提撥），其餘結餘視為花費；目標到期以終值自資產池支付，不足時僅付可負擔部分；退休後按通膨提領生活費至餘命。完整假設見報告附錄頁。</div></div>
   </div></details>
   <details open><summary>② 委託資訊</summary><div class="fgrid">
     <div class="field"><label>客戶稱呼</label><input id="c_name" value="黃先生"></div>
@@ -274,12 +278,12 @@ html.locked body { overflow:hidden; }
 </div>
 <div id="report"></div>
 <script>
-var FIELDS = ['c_name','c_date','c_advisor','c_ver','m1_name','m1_age','m1_job','m1_inc','m1_risk','m1_share','m2_name','m2_age','m2_job','m2_inc','m2_risk','m2_share','k1_name','k1_age','k1_stage','k1_yrs','k2_name','k2_age','k2_stage','k2_yrs','i_1','i_2','i_3','i_dca','e_live','e_travel','e_mort','e_ins','e_tax','a_cash','a_stock','a_ilp','a_save','a_house','a_other','l_mort','l_mortpay','a_tw','p_life1','p_life2','p_ready','p_monthly','p_edu','p_funeral','p_years','g_em','g_edu1','g_edu2','g_retage','g_retmon','g_ret','g_trav','g_gift','g_giftyrs','g_pmnow','g_pmnew','h_cpi','h_ror','h_grow','h_life','s_rate0','s_rate1','s_ret0','s_ret1','s_gapage'];
+var FIELDS = ['c_name','c_date','c_advisor','c_ver','m1_name','m1_age','m1_job','m1_inc','m1_risk','m1_share','m2_name','m2_age','m2_job','m2_inc','m2_risk','m2_share','k1_name','k1_age','k1_stage','k1_yrs','k2_name','k2_age','k2_stage','k2_yrs','i_1','i_2','i_3','i_dca','e_live','e_travel','e_mort','e_ins','e_tax','a_cash','a_stock','a_ilp','a_save','a_house','a_other','l_mort','l_mortpay','a_tw','p_life1','p_life2','p_ready','p_monthly','p_edu','p_funeral','p_years','g_em','g_edu1','g_edu2','g_retage','g_retmon','g_ret','g_trav','g_gift','g_giftyrs','g_pmnow','g_pmnew','h_cpi','h_ror','h_grow','h_life'];
 var DEFAULTS = {};
 FIELDS.forEach(function(id){ DEFAULTS[id] = document.getElementById(id).value; });
 // Fields the report calculations and figures actually consume. Empty -> n() silently becomes 0 -> wrong numbers.
 // i_dca (定期定額) is stored but not used by any calculation, so it is NOT required.
-var REQ = ['h_cpi','h_ror','h_grow','h_life','s_rate0','s_rate1','s_ret0','s_ret1','s_gapage','m1_age','m1_inc','m1_share','m2_age','m2_inc','m2_share','k1_age','k1_yrs','k2_age','k2_yrs','i_1','i_2','i_3','e_live','e_travel','e_mort','e_ins','e_tax','a_cash','a_stock','a_ilp','a_save','a_house','a_other','l_mort','l_mortpay','a_tw','p_life1','p_life2','p_ready','p_monthly','p_edu','p_funeral','p_years','g_em','g_edu1','g_edu2','g_retage','g_retmon','g_ret','g_trav','g_gift','g_giftyrs','g_pmnow','g_pmnew'];
+var REQ = ['h_cpi','h_ror','h_grow','h_life','m1_age','m1_inc','m1_share','m2_age','m2_inc','m2_share','k1_age','k1_yrs','k2_age','k2_yrs','i_1','i_2','i_3','e_live','e_travel','e_mort','e_ins','e_tax','a_cash','a_stock','a_ilp','a_save','a_house','a_other','l_mort','l_mortpay','a_tw','p_life1','p_life2','p_ready','p_monthly','p_edu','p_funeral','p_years','g_em','g_edu1','g_edu2','g_retage','g_retmon','g_ret','g_trav','g_gift','g_giftyrs','g_pmnow','g_pmnew'];
 REQ.forEach(function(id){
   var el = document.getElementById(id); if (!el) return;
   var f = el.closest('.field'); if (!f) return;
@@ -289,6 +293,7 @@ REQ.forEach(function(id){
 document.addEventListener('input', function(ev){
   var f = ev.target && ev.target.closest ? ev.target.closest('.field') : null;
   if (f) f.classList.remove('req-missing');
+  renderSim();
 });
 var LS = 'fp_dashboard_clients_v1';
 var LSM = LS + '_meta';
@@ -334,7 +339,7 @@ function saveStore(s){
 function setMetaCurrent(){ memCurrent = current; if (sessionKey && secRec){ persistSec(); return; } try { localStorage.setItem(LSM, JSON.stringify({current: current})); } catch(e){} }
 function getMetaCurrent(){ if (memCurrent) return memCurrent; try { return (JSON.parse(localStorage.getItem(LSM) || '{}')).current; } catch(e){ return null; } }
 function collect(){ var o = {}; FIELDS.forEach(function(id){ o[id] = document.getElementById(id).value; }); return o; }
-function apply(o){ FIELDS.forEach(function(id){ if (o[id] !== undefined) document.getElementById(id).value = o[id]; }); }
+function apply(o){ FIELDS.forEach(function(id){ if (o[id] !== undefined) document.getElementById(id).value = o[id]; }); renderSim(); }
 function persist(){ var s = store(); s[current] = collect(); saveStore(s); setMetaCurrent(); refreshSel(); }
 function refreshSel(){
   var sel = document.getElementById('clientSel'); var s = store(); sel.innerHTML = '';
@@ -425,18 +430,52 @@ function mergeImport(o){
 document.addEventListener('input', function(e){ if (e.target && e.target.id && FIELDS.indexOf(e.target.id) >= 0) persist(); });
 document.addEventListener('change', function(e){ if (e.target && e.target.id && FIELDS.indexOf(e.target.id) >= 0) persist(); });
 
-function estRet(){
-  var fin = n('a_stock') + n('a_ilp') + n('a_save');
-  var r = n('h_ror') / 100;
-  var yrs = Math.max(1, n('g_retage') - n('m1_age'));
-  var growth = Math.pow(1 + r, yrs);
-  var ann = r > 0 ? (growth - 1) / r : yrs;
-  var e0 = fin * growth + (n('g_pmnow') * 12 / 10000) * ann;
-  var e1 = fin * growth + (n('g_pmnew') * 12 / 10000) * ann;
-  document.getElementById('s_ret0').value = Math.round(e0);
-  document.getElementById('s_ret1').value = Math.round(e1);
-  ['s_ret0','s_ret1'].forEach(function(id){ document.getElementById(id).dispatchEvent(new Event('input', {bubbles:true})); });
-  say('已填入估算值：金融資產 ' + fmt(fin) + ' 萬以 ' + n('h_ror') + '% 複利 ' + yrs + ' 年，加計每月提撥（維持 ' + fmt(n('g_pmnow')) + ' 元／依建議 ' + fmt(n('g_pmnew')) + ' 元）年金終值。可直接修改。');
+// ===== built-in year-by-year cash-flow simulation (read-only estimates) =====
+function simCashflow(saveMonthly){
+  var r = n('h_ror') / 100, cpi = n('h_cpi') / 100;
+  var age0 = n('m1_age'), retAge = n('g_retage'), life = n('h_life');
+  var retYrs = Math.max(0, retAge - age0);
+  var pool = n('a_cash') + n('a_stock') + n('a_ilp') + n('a_save');
+  var save = saveMonthly * 12 / 10000;
+  var emNeed = (n('e_live') + n('e_travel') + n('e_mort') + n('e_ins') + n('e_tax')) / 12 * n('g_em');
+  var goals = [
+    {label:'緊急預備金', y:0, amt:emNeed, paid:0},
+    {label:'子女教育金（' + esc(t('k1_name')) + '）', y:n('k1_yrs'), amt:n('g_edu1'), paid:0},
+    {label:'子女教育金（' + esc(t('k2_name')) + '）', y:n('k2_yrs'), amt:n('g_edu2'), paid:0},
+    {label:'分年贈與', y:n('g_giftyrs'), amt:n('g_gift'), paid:0},
+    {label:'旅遊基金', y:retYrs, amt:n('g_trav'), paid:0}
+  ];
+  var poolAtRet = null, gapAge = 0;
+  for (var y = 0; y <= Math.max(0, life - age0); y++){
+    var age = age0 + y;
+    pool = pool * (1 + r);
+    if (age < retAge) pool += save;
+    for (var gi = 0; gi < goals.length; gi++){
+      var g = goals[gi];
+      if (g.y === y){ g.paid = Math.min(Math.max(pool, 0), g.amt); pool -= g.paid; }
+    }
+    if (age >= retAge){
+      if (poolAtRet === null) poolAtRet = Math.max(pool, 0);
+      pool -= n('g_retmon') * 12 * Math.pow(1 + cpi, y);
+    }
+    if (pool < 0 && !gapAge) gapAge = age;
+  }
+  if (poolAtRet === null) poolAtRet = Math.max(pool, 0);
+  goals.push({label:'退休需求', y:retYrs, amt:n('g_ret'), paid:Math.min(Math.max(poolAtRet, 0), n('g_ret'))});
+  var paid = 0, total = 0;
+  for (var k = 0; k < goals.length; k++){ paid += goals[k].paid; total += goals[k].amt; }
+  var rate = total > 0 ? Math.min(100, Math.round(paid / total * 100)) : 100;
+  return {rate: rate, ret: Math.round(poolAtRet), gapAge: gapAge || n('h_life'), goals: goals};
+}
+function renderSim(){
+  var s0 = simCashflow(n('g_pmnow')), s1 = simCashflow(n('g_pmnew'));
+  var set = function(id, v){ var el = document.getElementById(id); if (el) el.textContent = v; };
+  set('o_rate0', s0.rate + '%');
+  set('o_rate1', s1.rate + '%');
+  set('o_ret0', fmt(s0.ret));
+  set('o_ret1', fmt(s1.ret));
+  set('o_gapage', s0.gapAge + ' 歲');
+  return {s0: s0, s1: s1};
 }
 function n(id){ var v = parseFloat(document.getElementById(id).value); return isNaN(v) ? 0 : v; }
 function t(id){ return document.getElementById(id).value; }
@@ -542,6 +581,7 @@ function gen(){
     firstEl.scrollIntoView({block:'center', behavior:'smooth'});
     return;
   }
+  var sims = renderSim();
   persist();
   var c = compute();
   var nm = esc(t('c_name')), cn = esc(current);
@@ -645,7 +685,7 @@ function gen(){
     + '<div style="flex:1;"><div class="mini">現在</div><div class="bar-wrap" style="height:30px;"><div class="bar" style="width:' + pmW + '%; background:#64748b;"></div></div><div class="sm" style="margin-top:4px;">' + fmt(pmNow) + ' 元</div></div>'
     + '<div style="flex:1;"><div class="mini">建議</div><div class="bar-wrap" style="height:30px;"><div class="bar" style="width:100%; background:#3b82f6;"></div></div><div class="sm" style="margin-top:4px;">' + fmt(pmNew) + ' 元</div></div></div></div>'
     + '<div class="grid g2" style="margin-top:16px;">'
-    + '<div class="card accent" style="border-left-color:#e5484d;"><div class="tag t-red">維持現況</div><div style="font-size:26px; font-weight:900; margin-top:10px;">' + n('s_gapage') + ' 歲出現資金缺口</div><div class="sm" style="margin-top:6px;">生涯現金流模擬（收入成長 ' + n('h_grow') + '%、通膨 ' + n('h_cpi') + '%、報酬 ' + r + '%）</div></div>'
+    + '<div class="card accent" style="border-left-color:#e5484d;"><div class="tag t-red">維持現況</div><div style="font-size:26px; font-weight:900; margin-top:10px;">' + sims.s0.gapAge + ' 歲出現資金缺口</div><div class="sm" style="margin-top:6px;">生涯現金流模擬（收入成長 ' + n('h_grow') + '%、通膨 ' + n('h_cpi') + '%、報酬 ' + r + '%）</div></div>'
     + '<div class="card accent" style="border-left-color:#30a46c;"><div class="tag t-green">依建議調整</div><div style="font-size:26px; font-weight:900; margin-top:10px;">到 ' + n('h_life') + ' 歲皆為正現金流</div><div class="sm" style="margin-top:6px;">提撥增加＋目標排序調整</div></div></div>'
     + footBar() + '</div>';
 
@@ -668,15 +708,26 @@ function gen(){
     + '<div class="card" style="margin-top:16px;"><div class="row"><span class="tag t-blue">為什麼改</span><span class="sm">目標總現值 ' + fmt(c.pvSum) + ' 萬，目前可運用資產約 ' + fmt(c.usable) + ' 萬，差距靠未來 ' + c.retYrs + ' 年的結餘與投資累積補足。</span></div></div>'
     + footBar() + '</div>';
 
+  var simRows = '';
+  for (var si = 0; si < sims.s0.goals.length; si++){
+    var g0 = sims.s0.goals[si], g1 = sims.s1.goals[si];
+    simRows += '<tr style="border-top:1px solid #e3e9f4;"><td style="padding:8px 0;">' + g0.label + '</td><td style="text-align:right;">' + fmt(g0.amt) + '</td><td style="text-align:right;">' + fmt(g0.paid) + '（' + (g0.amt>0?Math.min(100, Math.round(g0.paid/g0.amt*100)):100) + '%）</td><td style="text-align:right;">' + fmt(g1.paid) + '（' + (g1.amt>0?Math.min(100, Math.round(g1.paid/g1.amt*100)):100) + '%）</td></tr>';
+  }
+  var simTable = '<div class="card"><b style="font-size:22px;">目標達成明細（內建模擬估算，單位：萬）</b>'
+    + '<table style="width:100%; margin-top:10px; border-collapse:collapse; font-size:19px;">'
+    + '<tr class="sm"><td style="padding:0 0 6px;">目標</td><td style="text-align:right;">需求</td><td style="text-align:right;">維持現況</td><td style="text-align:right;">依建議</td></tr>'
+    + simRows + '</table>'
+    + '<div class="mini" style="margin-top:8px;">達成率＝各目標「可支應 ÷ 需求」依需求金額加權，上限 100%；估算方法與假設見附錄頁。</div></div>';
   var b1 = n('p_life1'), b2 = n('p_life1') + c.addLife;
   R += '<div class="page"><div class="head"><span class="pill">柒、效益分析</span><h1>規劃前 vs 規劃後</h1><div class="sub">簽名執行前，先看見「做了會差多少」</div></div>'
     + '<div class="grid" style="gap:14px;">'
-    + '<div class="card"><div class="row" style="justify-content:space-between;"><b style="font-size:22px;">全部目標達成率（模擬）</b><div><span class="sm" style="color:#fda4af;">' + n('s_rate0') + '%</span> <span class="arrow">→</span> <b style="font-size:30px; color:#6ee7b7;">' + n('s_rate1') + '%</b></div></div>'
-    + '<div class="bar-wrap" style="margin-top:10px; height:24px;"><div class="bar" style="width:' + Math.min(100,n('s_rate0')) + '%; background:#e5484d;"></div></div><div class="bar-wrap" style="margin-top:6px; height:24px;"><div class="bar" style="width:' + Math.min(100,n('s_rate1')) + '%; background:#30a46c;"></div></div></div>'
+    + '<div class="card"><div class="row" style="justify-content:space-between;"><b style="font-size:22px;">全部目標達成率（依目標金額加權・內建估算）</b><div><span class="sm" style="color:#fda4af;">' + sims.s0.rate + '%</span> <span class="arrow">→</span> <b style="font-size:30px; color:#6ee7b7;">' + sims.s1.rate + '%</b></div></div>'
+    + '<div class="bar-wrap" style="margin-top:10px; height:24px;"><div class="bar" style="width:' + Math.min(100, sims.s0.rate) + '%; background:#e5484d;"></div></div><div class="bar-wrap" style="margin-top:6px; height:24px;"><div class="bar" style="width:' + Math.min(100, sims.s1.rate) + '%; background:#30a46c;"></div></div></div>'
+    + simTable
     + '<div class="card"><div class="row" style="justify-content:space-between;"><b style="font-size:22px;">' + esc(t('m1_name')) + '壽險保障</b><div><span class="sm" style="color:#fda4af;">' + fmt(b1) + ' 萬</span> <span class="arrow">→</span> <b style="font-size:30px; color:#6ee7b7;">' + fmt(b2) + ' 萬</b></div></div>'
     + '<div class="bar-wrap" style="margin-top:10px; height:24px;"><div class="bar" style="width:' + (b2>0?Math.min(100,b1/b2*100):0) + '%; background:#e5484d;"></div></div><div class="bar-wrap" style="margin-top:6px; height:24px;"><div class="bar" style="width:100%; background:#30a46c;"></div></div></div>'
-    + '<div class="card"><div class="row" style="justify-content:space-between;"><b style="font-size:22px;">' + n('g_retage') + ' 歲退休專戶累積（預估）</b><div><span class="sm" style="color:#fda4af;">' + fmt(n('s_ret0')) + ' 萬</span> <span class="arrow">→</span> <b style="font-size:30px; color:#6ee7b7;">' + fmt(n('s_ret1')) + ' 萬</b></div></div>'
-    + '<div class="bar-wrap" style="margin-top:10px; height:24px;"><div class="bar" style="width:' + (n('s_ret1')>0?Math.min(100,n('s_ret0')/n('s_ret1')*100):0) + '%; background:#e5484d;"></div></div><div class="bar-wrap" style="margin-top:6px; height:24px;"><div class="bar" style="width:100%; background:#30a46c;"></div></div></div>'
+    + '<div class="card"><div class="row" style="justify-content:space-between;"><b style="font-size:22px;">' + n('g_retage') + ' 歲退休專戶累積（模擬估算）</b><div><span class="sm" style="color:#fda4af;">' + fmt(sims.s0.ret) + ' 萬</span> <span class="arrow">→</span> <b style="font-size:30px; color:#6ee7b7;">' + fmt(sims.s1.ret) + ' 萬</b></div></div>'
+    + '<div class="bar-wrap" style="margin-top:10px; height:24px;"><div class="bar" style="width:' + (sims.s1.ret>0?Math.min(100, sims.s0.ret/sims.s1.ret*100):0) + '%; background:#e5484d;"></div></div><div class="bar-wrap" style="margin-top:6px; height:24px;"><div class="bar" style="width:100%; background:#30a46c;"></div></div></div>'
     + '<div class="card"><div class="row" style="justify-content:space-between;"><b style="font-size:22px;">台股集中度</b><div><span class="sm" style="color:#fda4af;">' + n('a_tw') + '%</span> <span class="arrow">→</span> <b style="font-size:30px; color:#6ee7b7;">35% 以下</b></div></div>'
     + '<div class="sm" style="margin-top:8px;">波動度下降，符合「' + esc(t('m1_risk')) + '」風險屬性；醫療保障升級為實支實付＋重大傷病。</div></div></div>'
     + '<div class="foot">所有數字皆來自同一套假設（見附錄頁），避免前後口径不一。</div></div>';
@@ -712,6 +763,13 @@ function gen(){
     + '<div class="kv"><span class="sm">收入成長率</span><b style="font-size:22px;">' + n('h_grow') + '%</b></div>'
     + '<div class="kv"><span class="sm">投資報酬率</span><b style="font-size:22px;">' + r + '%</b></div>'
     + '<div class="kv"><span class="sm">平均餘命</span><b style="font-size:22px;">' + n('h_life') + ' 歲</b></div></div>'
+    + '<div class="card" style="margin-top:14px;"><b style="font-size:22px;">內建模擬估算說明（達成率・退休累積・缺口年齡）</b><div class="sm" style="margin-top:8px; line-height:1.8;">'
+    + '可運用資產＝現金定存＋股票基金＋投資型保單＋儲蓄險現值（不含自用住宅與汽車），期初投入，每年以投資報酬率複利成長。<br>'
+    + '工作期間每年投入「每月退休提撥×12」：維持現況用目前提撥、依建議用建議提撥，其餘結餘視為花費；退休後停止投入與薪資。<br>'
+    + '緊急預備金視為現在到位；教育金、贈與、旅遊基金於指定年度以終值自資產池支付，不足時僅支付可負擔部分。<br>'
+    + '退休需求以「退休時點資產池餘額」與需求終值比較；退休後每年自資產池提領「退休後每月生活費×12」，按通膨率逐年調整，模擬至規劃餘命。<br>'
+    + '資金缺口出現年齡＝資產池首次轉負的年齡；全程不缺錢則顯示餘命歲數。達成率為各目標可支應比例依需求金額加權，上限 100%。<br>'
+    + '以上為簡化估算，未計稅負與保費變動、市場波動，實際結果請以完整財務模擬為準。</div></div>'
     + '<div class="card" style="margin-top:14px;"><b style="font-size:22px;">名詞解釋</b><div class="sm" style="margin-top:8px; line-height:1.8;">'
     + '<b style="color:#7dd3fc;">緊急預備金</b>：收入中斷時可立即動用的資金<br>'
     + '<b style="color:#7dd3fc;">家庭責任額</b>：支柱發生風險時，維持家人生活與承諾所需總額<br>'
