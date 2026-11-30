@@ -116,7 +116,7 @@ html.locked body { overflow:hidden; }
 </div>
 <div class="wrap">
   <h1 class="app">理財規劃儀表板</h1>
-  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v8・2026-11-30）</span></div>
+  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v9・2026-11-30）</span></div>
 
   <div class="toolbar">
     <select class="client" id="clientSel" onchange="loadClient()"></select>
@@ -136,14 +136,25 @@ html.locked body { overflow:hidden; }
   <div class="note">「清空全部資料」需連按兩次才會執行，避免誤觸；清空前請先按「匯出備份」保存目前資料。</div>
   <div id="msg" class="note" style="display:none; border-color:#30a46c; font-weight:700;"></div>
 
-  <details open><summary>① 委託資訊</summary><div class="fgrid">
+  <details open><summary>① 假設與模擬結果（請先依客戶情況填寫）</summary><div class="fgrid">
+    <div class="field"><label>通貨膨脹率（%）</label><input id="h_cpi" type="number" inputmode="decimal" value="2"></div>
+    <div class="field"><label>投資報酬率（%）</label><input id="h_ror" type="number" inputmode="decimal" value="4"></div>
+    <div class="field"><label>收入成長率（%）</label><input id="h_grow" type="number" inputmode="decimal" value="2"></div>
+    <div class="field"><label>規劃平均餘命（歲）</label><input id="h_life" type="number" inputmode="numeric" value="90"></div>
+    <div class="field"><label>目標達成率・維持現況（%）</label><input id="s_rate0" type="number" inputmode="numeric" value="62"></div>
+    <div class="field"><label>目標達成率・依建議（%）</label><input id="s_rate1" type="number" inputmode="numeric" value="100"></div>
+    <div class="field"><label>退休專戶累積・維持現況（萬）</label><input id="s_ret0" type="number" inputmode="decimal" value="780"></div>
+    <div class="field"><label>退休專戶累積・依建議（萬）</label><input id="s_ret1" type="number" inputmode="decimal" value="1520"></div>
+    <div class="field"><label>維持現況資金缺口出現年齡</label><input id="s_gapage" type="number" inputmode="numeric" value="72"></div>
+  </div></details>
+  <details open><summary>② 委託資訊</summary><div class="fgrid">
     <div class="field"><label>客戶稱呼</label><input id="c_name" value="黃先生"></div>
     <div class="field"><label>報告日期</label><input id="c_date" value="民國　　年　　月　　日"></div>
     <div class="field"><label>規劃顧問</label><input id="c_advisor" value="（顧問姓名）"></div>
     <div class="field"><label>版本</label><input id="c_ver" value="第 1 版"></div>
   </div></details>
 
-  <details><summary>② 家庭成員</summary><div class="fgrid">
+  <details><summary>③ 家庭成員</summary><div class="fgrid">
     <div class="memtitle">本人</div>
     <div class="field"><label>稱謂</label><input id="m1_name" value="黃先生"></div>
     <div class="field"><label>年齡</label><input id="m1_age" type="number" inputmode="numeric" value="46"></div>
@@ -170,7 +181,7 @@ html.locked body { overflow:hidden; }
     <div class="field"><label>幾年後上大學</label><input id="k2_yrs" type="number" inputmode="numeric" value="6"></div>
   </div></details>
 
-  <details><summary>③ 年度收支（萬）</summary><div class="fgrid">
+  <details><summary>④ 年度收支（萬）</summary><div class="fgrid">
     <div class="field"><label>本人薪資（含獎金）</label><input id="i_1" type="number" inputmode="decimal" value="150"></div>
     <div class="field"><label>配偶薪資</label><input id="i_2" type="number" inputmode="decimal" value="90"></div>
     <div class="field"><label>利息與股利（被動）</label><input id="i_3" type="number" inputmode="decimal" value="6"></div>
@@ -182,7 +193,7 @@ html.locked body { overflow:hidden; }
     <div class="field"><label>稅負與勞健保</label><input id="e_tax" type="number" inputmode="decimal" value="28"></div>
   </div></details>
 
-  <details><summary>④ 資產與負債（萬）</summary><div class="fgrid">
+  <details><summary>⑤ 資產與負債（萬）</summary><div class="fgrid">
     <div class="field"><label>現金與定存</label><input id="a_cash" type="number" inputmode="decimal" value="280"></div>
     <div class="field"><label>股票與基金</label><input id="a_stock" type="number" inputmode="decimal" value="320"></div>
     <div class="field"><label>投資型保單帳戶價值</label><input id="a_ilp" type="number" inputmode="decimal" value="180"></div>
@@ -194,7 +205,7 @@ html.locked body { overflow:hidden; }
     <div class="field"><label>台股占金融資產比例（%）</label><input id="a_tw" type="number" inputmode="numeric" value="68"></div>
   </div></details>
 
-  <details><summary>⑤ 保障現況（萬）</summary><div class="fgrid">
+  <details><summary>⑥ 保障現況（萬）</summary><div class="fgrid">
     <div class="field"><label>本人壽險保額</label><input id="p_life1" type="number" inputmode="decimal" value="200"></div>
     <div class="field"><label>配偶壽險保額</label><input id="p_life2" type="number" inputmode="decimal" value="0"></div>
     <div class="field"><label>勞保給付＋可變現資產</label><input id="p_ready" type="number" inputmode="decimal" value="700"></div>
@@ -204,7 +215,7 @@ html.locked body { overflow:hidden; }
     <div class="field"><label>保障年數（生活費）</label><input id="p_years" type="number" inputmode="numeric" value="5"></div>
   </div></details>
 
-  <details><summary>⑥ 理財目標（萬）</summary><div class="fgrid">
+  <details><summary>⑦ 理財目標（萬）</summary><div class="fgrid">
     <div class="field"><label>預備金目標（月數）</label><input id="g_em" type="number" inputmode="numeric" value="6"></div>
     <div class="field"><label>子女1 教育金終值</label><input id="g_edu1" type="number" inputmode="decimal" value="320"></div>
     <div class="field"><label>子女2 教育金終值</label><input id="g_edu2" type="number" inputmode="decimal" value="360"></div>
@@ -218,17 +229,7 @@ html.locked body { overflow:hidden; }
     <div class="field"><label>建議每月退休提撥（元）</label><input id="g_pmnew" type="number" inputmode="numeric" value="28000"></div>
   </div></details>
 
-  <details><summary>⑦ 假設與模擬結果</summary><div class="fgrid">
-    <div class="field"><label>通貨膨脹率（%）</label><input id="h_cpi" type="number" inputmode="decimal" value="2"></div>
-    <div class="field"><label>投資報酬率（%）</label><input id="h_ror" type="number" inputmode="decimal" value="4"></div>
-    <div class="field"><label>收入成長率（%）</label><input id="h_grow" type="number" inputmode="decimal" value="2"></div>
-    <div class="field"><label>規劃平均餘命（歲）</label><input id="h_life" type="number" inputmode="numeric" value="90"></div>
-    <div class="field"><label>目標達成率・維持現況（%）</label><input id="s_rate0" type="number" inputmode="numeric" value="62"></div>
-    <div class="field"><label>目標達成率・依建議（%）</label><input id="s_rate1" type="number" inputmode="numeric" value="100"></div>
-    <div class="field"><label>退休專戶累積・維持現況（萬）</label><input id="s_ret0" type="number" inputmode="decimal" value="780"></div>
-    <div class="field"><label>退休專戶累積・依建議（萬）</label><input id="s_ret1" type="number" inputmode="decimal" value="1520"></div>
-    <div class="field"><label>維持現況資金缺口出現年齡</label><input id="s_gapage" type="number" inputmode="numeric" value="72"></div>
-  </div></details>
+  
 
   <button class="btn green big" onclick="gen()">產生報告書</button>
   <div class="note">設定密碼鎖後，資料會以密碼加密（AES-GCM）儲存在本機瀏覽器，不會上傳；未設密碼則資料未加密。換裝置或清除 Safari 資料前，請先按「匯出備份」（備份檔同樣以密碼加密）。產生後按「存成 PDF / 列印」即可儲存 PDF 或列印。</div>
