@@ -35,6 +35,8 @@ details[open] summary::after { content:'－'; }
 .field label { display:block; font-size:15px; color:#93a1c4; margin-bottom:5px; }
 .field input, .field select { width:100%; font-size:19px; padding:13px 14px; border-radius:12px; border:1px solid #2a3757; background:#0e1730; color:#fff; }
 .field input[type=number] { -webkit-appearance:none; }
+.req { color:#f87171; font-size:13px; font-weight:700; }
+.field.req-missing input, .field.req-missing select { border-color:#e5484d; box-shadow:0 0 0 2px rgba(229,72,77,.4); }
 .hint { grid-column:1/3; font-size:14px; color:#7787ad; }
 .memtitle { grid-column:1/3; font-size:17px; font-weight:700; color:#7dd3fc; margin-top:6px; }
 .note { background:#131c31; border:1px solid #263254; border-radius:14px; padding:14px 18px; color:#8fa0c6; font-size:14px; line-height:1.6; margin-top:16px; }
@@ -145,7 +147,7 @@ html.locked body { overflow:hidden; }
 </div>
 <div class="wrap">
   <h1 class="app">理財規劃儀表板</h1>
-  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v11・2026-11-30）</span></div>
+  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v12・2026-11-30）</span></div>
 
   <div class="toolbar">
     <select class="client" id="clientSel" onchange="loadClient()"></select>
@@ -273,6 +275,19 @@ html.locked body { overflow:hidden; }
 var FIELDS = ['c_name','c_date','c_advisor','c_ver','m1_name','m1_age','m1_job','m1_inc','m1_risk','m1_share','m2_name','m2_age','m2_job','m2_inc','m2_risk','m2_share','k1_name','k1_age','k1_stage','k1_yrs','k2_name','k2_age','k2_stage','k2_yrs','i_1','i_2','i_3','i_dca','e_live','e_travel','e_mort','e_ins','e_tax','a_cash','a_stock','a_ilp','a_save','a_house','a_other','l_mort','l_mortpay','a_tw','p_life1','p_life2','p_ready','p_monthly','p_edu','p_funeral','p_years','g_em','g_edu1','g_edu2','g_retage','g_retmon','g_ret','g_trav','g_gift','g_giftyrs','g_pmnow','g_pmnew','h_cpi','h_ror','h_grow','h_life','s_rate0','s_rate1','s_ret0','s_ret1','s_gapage'];
 var DEFAULTS = {};
 FIELDS.forEach(function(id){ DEFAULTS[id] = document.getElementById(id).value; });
+// Fields the report calculations and figures actually consume. Empty -> n() silently becomes 0 -> wrong numbers.
+// i_dca (定期定額) and p_life2 (配偶壽險保額) are stored but not used by any calculation, so they are NOT required.
+var REQ = ['h_cpi','h_ror','h_grow','h_life','s_rate0','s_rate1','s_ret0','s_ret1','s_gapage','m1_age','m1_inc','m1_share','m2_age','m2_inc','m2_share','k1_age','k1_yrs','k2_age','k2_yrs','i_1','i_2','i_3','e_live','e_travel','e_mort','e_ins','e_tax','a_cash','a_stock','a_ilp','a_save','a_house','a_other','l_mort','l_mortpay','a_tw','p_life1','p_ready','p_monthly','p_edu','p_funeral','p_years','g_em','g_edu1','g_edu2','g_retage','g_retmon','g_ret','g_trav','g_gift','g_giftyrs','g_pmnow','g_pmnew'];
+REQ.forEach(function(id){
+  var el = document.getElementById(id); if (!el) return;
+  var f = el.closest('.field'); if (!f) return;
+  var lab = f.querySelector('label');
+  if (lab) lab.insertAdjacentHTML('beforeend', ' <span class="req">（必填）</span>');
+});
+document.addEventListener('input', function(ev){
+  var f = ev.target && ev.target.closest ? ev.target.closest('.field') : null;
+  if (f) f.classList.remove('req-missing');
+});
 var LS = 'fp_dashboard_clients_v1';
 var LSM = LS + '_meta';
 var SEC_KEY = 'fp_sec_v1';
@@ -487,6 +502,25 @@ function polish(R){
   return R;
 }
 function gen(){
+  var missing = [], firstEl = null;
+  REQ.forEach(function(id){
+    var el = document.getElementById(id);
+    if (el && String(el.value).trim() === ''){
+      var f = el.closest('.field');
+      if (f){ f.classList.add('req-missing'); }
+      var lab = f ? f.querySelector('label').textContent.replace(/（必填）/g, '').trim() : id;
+      missing.push(lab);
+      if (!firstEl) firstEl = el;
+    }
+  });
+  if (missing.length){
+    var names = missing.slice(0, 3).join('、') + (missing.length > 3 ? ' 等 ' + missing.length + ' 個欄位' : '');
+    say('有必填欄位未填寫：' + names + '。欄位空白會被當成 0 計算，報告數字會錯，請填寫後再產生。');
+    var d = firstEl.closest('details');
+    while (d){ d.open = true; d = d.parentElement ? d.parentElement.closest('details') : null; }
+    firstEl.scrollIntoView({block:'center', behavior:'smooth'});
+    return;
+  }
   persist();
   var c = compute();
   var nm = esc(t('c_name')), cn = esc(current);
