@@ -512,8 +512,8 @@ function recalcDerived(){
   var saveNew = dcaWan + n('g_pmnew') * 12 / 10000;
   var hintEl = document.getElementById('o_savehint');
   if (hintEl){
-    var pctT = surplusT > 0 ? Math.round(saveNew / surplusT * 100) : 0;
-    hintEl.textContent = '儲蓄合計（依建議情境）：定期定額 ' + fmt(dcaWan) + ' 萬＋退休提撥 ' + fmt(n('g_pmnew') * 12 / 10000) + ' 萬＝' + fmt(saveNew) + ' 萬/年，約占年度結餘 ' + fmt(surplusT) + ' 萬的 ' + pctT + '%' + (saveNew > surplusT ? '——超過結餘，請調低提撥或定期定額' : '');
+    var pctT = surplusT > 0 ? Math.round(saveNew / surplusT * 1000) / 10 : 0;
+    hintEl.textContent = '儲蓄合計（依建議情境）：定期定額 ' + fmt(dcaWan,1) + ' 萬＋退休提撥 ' + fmt(n('g_pmnew') * 12 / 10000,1) + ' 萬＝' + fmt(saveNew,1) + ' 萬/年，約占年度結餘 ' + fmt(surplusT) + ' 萬的 ' + pctT + '%' + (saveNew > surplusT ? '——超過結餘，請調低提撥或定期定額' : '');
     hintEl.style.color = saveNew > surplusT ? '#dc2626' : '';
   }
 }
