@@ -116,7 +116,7 @@ html.locked body { overflow:hidden; }
 </div>
 <div class="wrap">
   <h1 class="app">理財規劃儀表板</h1>
-  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v6・2026-11-29）</span></div>
+  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v7・2026-11-30）</span></div>
 
   <div class="toolbar">
     <select class="client" id="clientSel" onchange="loadClient()"></select>
@@ -231,11 +231,11 @@ html.locked body { overflow:hidden; }
   </div></details>
 
   <button class="btn green big" onclick="gen()">產生報告書</button>
-  <div class="note">設定密碼鎖後，資料會以密碼加密（AES-GCM）儲存在本機瀏覽器，不會上傳；未設密碼則資料未加密。換裝置或清除 Safari 資料前，請先按「匯出備份」（備份檔同樣以密碼加密）。產生後可用 Safari 列印存成 PDF。</div>
+  <div class="note">設定密碼鎖後，資料會以密碼加密（AES-GCM）儲存在本機瀏覽器，不會上傳；未設密碼則資料未加密。換裝置或清除 Safari 資料前，請先按「匯出備份」（備份檔同樣以密碼加密）。產生後按「存成 PDF / 列印」即可儲存 PDF 或列印。</div>
 </div>
 
 <div class="noprint" id="reportBar" style="display:none; position:sticky; top:0; background:#0b1220; padding:10px; text-align:center; z-index:9; border-bottom:1px solid #263254;">
-  <button class="btn green" onclick="window.print()">列印 / 存成 PDF</button>
+  <button class="btn green" id="pdfBtn" onclick="dlPDF()">存成 PDF / 列印</button>
   <button class="btn gray" onclick="document.body.classList.remove('show-report');document.getElementById('reportBar').style.display='none'">返回修改</button>
 </div>
 <div id="report"></div>
@@ -748,6 +748,46 @@ function bootDashboard(){
   bootDashboard();
   try { if (localStorage.getItem('fp_lock_skip') !== '1') lockShow('set1'); } catch(e){}
 })();
+</script>
+<script src="html2canvas.min.js"></script>
+<script src="jspdf.umd.min.js"></script>
+<script>
+function dlPDF(){
+  var btn = document.getElementById('pdfBtn');
+  if (!window.html2canvas || !window.jspdf){ say('PDF 元件尚未載入，請稍候再按一次'); return; }
+  var pages = document.querySelectorAll('#report .page');
+  if (!pages.length){ say('請先按「產生報告書」'); return; }
+  btn.disabled = true; btn.textContent = '產生 PDF 中…';
+  say('正在產生 PDF（共 ' + pages.length + ' 頁，請稍候）');
+  var pdf = new jspdf.jsPDF({unit:'pt', format:[720,900], compress:true});
+  var i = 0;
+  function fail(){ btn.disabled = false; btn.textContent = '存成 PDF / 列印'; say('PDF 產生失敗，請再試一次'); }
+  function finish(){
+    try {
+      var blob = pdf.output('blob');
+      var fname = '家庭理財規劃報告書.pdf';
+      var file = new File([blob], fname, {type:'application/pdf'});
+      btn.disabled = false; btn.textContent = '存成 PDF / 列印';
+      if (navigator.canShare && navigator.canShare({files: [file]})){
+        navigator.share({files: [file], title: fname}).then(function(){ say('已送出，可選「儲存到檔案」或「列印」'); }).catch(function(e){ if (e && e.name !== 'AbortError') dl(blob, fname); });
+      } else { dl(blob, fname); }
+    } catch(e){ fail(); }
+  }
+  function dl(blob, fname){
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; a.click();
+    say('PDF 已產生，請查看下載項目');
+  }
+  function next(){
+    if (i >= pages.length){ finish(); return; }
+    btn.textContent = '產生 PDF 中… ' + (i+1) + '/' + pages.length;
+    html2canvas(pages[i], {scale: 2, backgroundColor: '#0d1424', logging: false}).then(function(cv){
+      if (i > 0) pdf.addPage([720,900], 'p');
+      pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 720, 900);
+      i++; next();
+    }, fail);
+  }
+  next();
+}
 </script>
 <script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js").catch(function(){}); }</script></body>
 </html>
