@@ -70,6 +70,28 @@ h1 { font-size:46px; font-weight:900; margin-top:14px; }
 .stepnum { width:44px; height:44px; border-radius:12px; background:#2b4acb; color:#fff; display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:900; flex:none; }
 .arrow { color:#f5c542; font-size:30px; font-weight:900; }
 h3.sec { font-size:26px; font-weight:900; margin:18px 0 12px; color:#cdd9f5; }
+/* ===== light professional finance palette for report (printable) ===== */
+#report .page { background:#ffffff !important; border:1px solid #d9e1f0; box-shadow:0 4px 24px rgba(20,40,90,.08); color:#22314f; }
+#report h1, #report h3.sec { color:#14264a !important; }
+#report .sub { color:#5b6b8c !important; }
+#report .card { background:#f4f7fc !important; border-color:#dbe4f2 !important; }
+#report .pill { background:#1b3a6b !important; color:#ffffff !important; }
+#report .num, #report .num span { color:#1b3a6b !important; }
+#report b { color:#22314f !important; }
+#report .lbl, #report .sm, #report .mini { color:#5b6b8c !important; }
+#report .foot { background:#eef2fa !important; border-color:#dbe4f2 !important; color:#5b6b8c !important; }
+#report .kv { border-bottom-color:#d8e0ee !important; }
+#report .kv span { color:#5b6b8c !important; }
+#report .kv b { color:#22314f !important; }
+#report .stepnum { background:#1b3a6b !important; }
+#report .arrow { color:#b8860b !important; }
+#report .mark { color:#c2410c !important; }
+#report .bar-wrap { background:#e3e9f5 !important; }
+#report .t-red{background:#fdeaea !important;color:#c0392b !important;}
+#report .t-orange{background:#fdf0e5 !important;color:#c2410c !important;}
+#report .t-green{background:#e7f6ee !important;color:#177a4c !important;}
+#report .t-blue{background:#e8effd !important;color:#1d4fd7 !important;}
+#report .t-gray{background:#eceff5 !important;color:#4a5570 !important;}
 @media print {
   body { background:#fff; }
   .noprint { display:none !important; }
@@ -116,7 +138,7 @@ html.locked body { overflow:hidden; }
 </div>
 <div class="wrap">
   <h1 class="app">理財規劃儀表板</h1>
-  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v9・2026-11-30）</span></div>
+  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v10・2026-11-30）</span></div>
 
   <div class="toolbar">
     <select class="client" id="clientSel" onchange="loadClient()"></select>
