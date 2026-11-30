@@ -16,34 +16,34 @@
 <title>理財規劃儀表板</title>
 <style>
 * { margin:0; padding:0; box-sizing:border-box; }
-body { background:#0b1220; color:#eef2fb; font-family:-apple-system,'PingFang TC','Noto Sans TC',sans-serif; }
+body { background:#eef2f8; color:#22314f; font-family:-apple-system,'PingFang TC','Noto Sans TC',sans-serif; }
 button { font-family:inherit; cursor:pointer; }
 .wrap { max-width:780px; margin:0 auto; padding:20px 16px 60px; }
-h1.app { font-size:30px; font-weight:900; }
-.appsub { color:#93a1c4; font-size:15px; margin-top:4px; }
+h1.app { font-size:30px; font-weight:900; color:#14264a; }
+.appsub { color:#5b6b8c; font-size:15px; margin-top:4px; }
 .toolbar { display:flex; flex-wrap:wrap; gap:10px; margin:16px 0; }
-.btn { border:none; border-radius:12px; padding:14px 20px; font-size:18px; font-weight:700; color:#fff; background:#2b4acb; }
-.btn.green { background:#30a46c; } .btn.gray { background:#3a4663; } .btn.red { background:#b03a42; }
+.btn { border:none; border-radius:12px; padding:14px 20px; font-size:18px; font-weight:700; color:#fff; background:#1b3a6b; }
+.btn.green { background:#177a4c; } .btn.gray { background:#4a5570; } .btn.red { background:#b03a42; }
 .btn.big { font-size:21px; padding:18px 26px; width:100%; }
-input.name-in { flex:1; min-width:150px; font-size:18px; padding:12px; border-radius:12px; background:#17213a; color:#fff; border:1px solid #263254; }
-select.client { flex:1; min-width:180px; font-size:18px; padding:12px; border-radius:12px; background:#17213a; color:#fff; border:1px solid #263254; }
-details { background:#131c31; border:1px solid #263254; border-radius:16px; margin-bottom:14px; }
-summary { padding:18px 20px; font-size:21px; font-weight:900; list-style:none; }
-summary::after { content:'＋'; float:right; color:#7dd3fc; }
+input.name-in { flex:1; min-width:150px; font-size:18px; padding:12px; border-radius:12px; background:#ffffff; color:#14264a; border:1px solid #c9d4e8; }
+select.client { flex:1; min-width:180px; font-size:18px; padding:12px; border-radius:12px; background:#ffffff; color:#14264a; border:1px solid #c9d4e8; }
+details { background:#ffffff; border:1px solid #d9e1f0; border-radius:16px; margin-bottom:14px; box-shadow:0 2px 10px rgba(20,40,90,.05); }
+summary { padding:18px 20px; font-size:21px; font-weight:900; list-style:none; color:#14264a; }
+summary::after { content:'＋'; float:right; color:#1b3a6b; }
 details[open] summary::after { content:'－'; }
 .fgrid { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:0 20px 20px; }
-.field label { display:block; font-size:15px; color:#93a1c4; margin-bottom:5px; }
-.field input, .field select { width:100%; font-size:19px; padding:13px 14px; border-radius:12px; border:1px solid #2a3757; background:#0e1730; color:#fff; }
+.field label { display:block; font-size:16px; color:#45577a; margin-bottom:5px; font-weight:700; }
+.field input, .field select { width:100%; font-size:19px; padding:13px 14px; border-radius:12px; border:1px solid #c9d4e8; background:#ffffff; color:#14264a; }
 .field input[type=number] { -webkit-appearance:none; }
-.req { color:#f87171; font-size:13px; font-weight:700; }
+.req { color:#dc2626; font-size:13px; font-weight:700; }
 .field.req-missing input, .field.req-missing select { border-color:#e5484d; box-shadow:0 0 0 2px rgba(229,72,77,.4); }
-.hint { font-size:13px; color:#7c8db5; margin-top:5px; line-height:1.55; }
+.hint { font-size:14px; color:#64748f; margin-top:5px; line-height:1.55; }
 .simgrid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-.simcell { background:#0e1730; border:1px solid #2a3757; border-radius:12px; padding:13px 14px; }
-.simval { font-size:26px; font-weight:900; color:#7dd3fc; margin-top:4px; }
-.hint { grid-column:1/3; font-size:14px; color:#7787ad; }
-.memtitle { grid-column:1/3; font-size:17px; font-weight:700; color:#7dd3fc; margin-top:6px; }
-.note { background:#131c31; border:1px solid #263254; border-radius:14px; padding:14px 18px; color:#8fa0c6; font-size:14px; line-height:1.6; margin-top:16px; }
+.simcell { background:#f4f7fc; border:1px solid #dbe4f2; border-radius:12px; padding:13px 14px; }
+.simval { font-size:26px; font-weight:900; color:#1b3a6b; margin-top:4px; }
+.hint { grid-column:1/3; font-size:14px; color:#64748f; }
+.memtitle { grid-column:1/3; font-size:17px; font-weight:700; color:#1b3a6b; margin-top:6px; }
+.note { background:#eef2fa; border:1px solid #dbe4f2; border-radius:14px; padding:14px 18px; color:#5b6b8c; font-size:14px; line-height:1.6; margin-top:16px; }
 /* ===== report pages (4:5 cards) ===== */
 #report { display:none; }
 body.show-report #report { display:block; }
@@ -114,21 +114,21 @@ h3.sec { font-size:26px; font-weight:900; margin:18px 0 12px; color:#cdd9f5; }
   @page { size:960px 1200px; margin:0; }
 }
 
-#lockOverlay { display:none; position:fixed; inset:0; z-index:9999; background:#0d1424; padding:24px 16px; overflow:auto; }
+#lockOverlay { display:none; position:fixed; inset:0; z-index:9999; background:#eef2f8; padding:24px 16px; overflow:auto; }
 html.locked #lockOverlay { display:flex; flex-direction:column; align-items:center; }
 html.locked body { overflow:hidden; }
 .lock-card { max-width:420px; width:100%; margin:auto; text-align:center; }
-.lock-title { font-size:26px; font-weight:900; margin-bottom:8px; }
-.lock-sub { color:#93a1c4; font-size:16px; margin-bottom:18px; line-height:1.5; }
-.lock-dots { font-size:34px; letter-spacing:14px; color:#f5c542; min-height:48px; margin-bottom:14px; }
+.lock-title { font-size:26px; font-weight:900; margin-bottom:8px; color:#14264a; }
+.lock-sub { color:#5b6b8c; font-size:16px; margin-bottom:18px; line-height:1.5; }
+.lock-dots { font-size:34px; letter-spacing:14px; color:#b8860b; min-height:48px; margin-bottom:14px; }
 .pad { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
-.pad button { border:none; border-radius:14px; background:#17213a; color:#fff; font-size:26px; font-weight:800; padding:20px 0; border:1px solid #263254; }
-.pad button:active { background:#2b4acb; }
-.pad .pad-ok { background:#30a46c; }
-.pad .pad-clr { background:#3a4663; font-size:20px; }
-.lock-msg { min-height:28px; color:#fda4af; font-size:17px; font-weight:700; margin-top:14px; }
-.lock-link { display:inline-block; margin-top:16px; color:#93a1c4; font-size:16px; text-decoration:underline; background:none; border:none; padding:12px 20px; }
-.lock-note { margin-top:22px; color:#5b6a8f; font-size:13.5px; line-height:1.6; }
+.pad button { border:none; border-radius:14px; background:#ffffff; color:#14264a; font-size:26px; font-weight:800; padding:20px 0; border:1px solid #c9d4e8; }
+.pad button:active { background:#dbe7ff; }
+.pad .pad-ok { background:#177a4c; color:#fff; }
+.pad .pad-clr { background:#4a5570; color:#fff; font-size:20px; }
+.lock-msg { min-height:28px; color:#c0392b; font-size:17px; font-weight:700; margin-top:14px; }
+.lock-link { display:inline-block; margin-top:16px; color:#1b3a6b; font-size:16px; text-decoration:underline; background:none; border:none; padding:12px 20px; }
+.lock-note { margin-top:22px; color:#64748f; font-size:13.5px; line-height:1.6; }
 </style>
 </head>
 <body>
@@ -151,7 +151,7 @@ html.locked body { overflow:hidden; }
 </div>
 <div class="wrap">
   <h1 class="app">理財規劃儀表板</h1>
-  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v17・2026-11-30）</span></div>
+  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v18・2026-11-30）</span></div>
 
   <div class="toolbar">
     <select class="client" id="clientSel" onchange="loadClient()"></select>
@@ -272,7 +272,7 @@ html.locked body { overflow:hidden; }
   <div class="note">設定密碼鎖後，資料會以密碼加密（AES-GCM）儲存在本機瀏覽器，不會上傳；未設密碼則資料未加密。換裝置或清除 Safari 資料前，請先按「匯出備份」（備份檔同樣以密碼加密）。產生後按「存成 PDF / 列印」即可儲存 PDF 或列印。</div>
 </div>
 
-<div class="noprint" id="reportBar" style="display:none; position:sticky; top:0; background:#0b1220; padding:10px; text-align:center; z-index:9; border-bottom:1px solid #263254;">
+<div class="noprint" id="reportBar" style="display:none; position:sticky; top:0; background:#1b3a6b; padding:10px; text-align:center; z-index:9; border-bottom:1px solid #d9e1f0;">
   <button class="btn green" id="pdfBtn" onclick="dlPDF()">存成 PDF / 列印</button>
   <button class="btn gray" onclick="document.body.classList.remove('show-report');document.getElementById('reportBar').style.display='none'">返回修改</button>
 </div>
