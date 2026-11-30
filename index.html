@@ -152,7 +152,7 @@ html.locked body { overflow:hidden; }
 </div>
 <div class="wrap">
   <h1 class="app">理財規劃儀表板</h1>
-  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v20・2026-11-30）</span></div>
+  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v21・2026-11-30）</span></div>
 
   <div class="toolbar">
     <select class="client" id="clientSel" onchange="loadClient()"></select>
@@ -182,7 +182,7 @@ html.locked body { overflow:hidden; }
       <div class="simcell"><div class="hint">退休專戶累積・維持現況（萬）</div><div class="simval" id="o_ret0">–</div></div>
       <div class="simcell"><div class="hint">退休專戶累積・依建議（萬）</div><div class="simval" id="o_ret1">–</div></div>
       <div class="simcell" style="grid-column:1 / -1;"><div class="hint">資金缺口出現年齡（維持現況）</div><div class="simval" id="o_gapage">–</div></div>
-    </div><div class="hint" style="margin-top:6px">模擬結果由內建模型依上方假設即時自動估算（唯讀，不需填寫）：可運用資產（現金定存＋股票基金＋投資型保單＋儲蓄險，不含自用住宅與汽車）以投資報酬率逐年複利；工作期間每年投入「每月提撥×12」（維持現況用目前提撥、依建議用建議提撥），其餘結餘視為花費；目標到期以終值自資產池支付，不足時僅付可負擔部分；退休後按通膨提領生活費至餘命。各目標終值與退休金需求終值由系統依通膨率與報酬率自動計算（⑦區唯讀欄位，不須填寫）。完整假設見報告附錄頁。</div></div>
+    </div><div class="hint" style="margin-top:6px">模擬結果由內建模型依上方假設即時自動估算（唯讀，不需填寫）：可運用資產（現金定存＋股票基金＋投資型保單＋儲蓄險，不含自用住宅與汽車）以投資報酬率逐年複利；工作期間每年投入「（每月定期定額投資＋每月退休提撥）×12」（定期定額兩情境相同；退休提撥維持現況用目前、依建議用建議金額），其餘結餘視為花費；目標到期以終值自資產池支付，不足時僅付可負擔部分；退休後按通膨提領生活費至餘命。各目標終值與退休金需求終值由系統依通膨率與報酬率自動計算（⑦區唯讀欄位，不須填寫）。完整假設見報告附錄頁。</div></div>
   </div></details>
   <details open><summary>② 委託資訊</summary><div class="fgrid">
     <div class="field"><label>客戶稱呼</label><input id="c_name" value="黃先生"></div>
@@ -266,7 +266,10 @@ html.locked body { overflow:hidden; }
     <div class="field"><label>分年贈與終值（自動計算）</label><input id="g_gift" type="number" inputmode="decimal" value="400" readonly tabindex="-1"></div>
     <div class="field"><label>贈與準備起始（年後）</label><input id="g_giftyrs" type="number" inputmode="numeric" value="10"></div>
     <div class="field"><label>目前每月退休提撥（元）</label><input id="g_pmnow" type="number" inputmode="numeric" value="8000"></div>
-    <div class="field"><label>建議每月退休提撥（元）</label><input id="g_pmnew" type="number" inputmode="numeric" value="40000"></div>
+    <div class="field"><label>建議每月退休提撥（元）</label><input id="g_pmnew" type="number" inputmode="numeric" value="24000"></div>
+    <div class="field"><label>每月定期定額投資（元）</label><input id="i_dca" type="number" inputmode="numeric" value="20000"><div class="hint">投資帳戶每月扣款（基金／股票），與退休提撥是兩筆不同的錢；退休時停止扣款</div></div>
+    <div class="field"><label>預估退休時定期定額累積終值（萬）（自動計算）</label><input id="i_dcafv" type="number" inputmode="decimal" value="524" readonly tabindex="-1"><div class="hint">每月金額×12 以投資報酬率複利至退休年齡；此終值已含在模擬資金池內，不是額外一筆</div></div>
+    <div style="grid-column:1 / -1;"><div class="hint" id="o_savehint"></div></div>
   </div></details>
 
   
@@ -281,14 +284,14 @@ html.locked body { overflow:hidden; }
 </div>
 <div id="report"></div>
 <script>
-var FIELDS = ['c_name','c_date','c_advisor','c_ver','m1_name','m1_age','m1_job','m1_inc','m1_risk','m1_share','m2_name','m2_age','m2_job','m2_inc','m2_risk','m2_share','k1_name','k1_age','k1_stage','k1_yrs','k2_name','k2_age','k2_stage','k2_yrs','i_1','i_2','i_3','e_live','e_travel','e_mort','e_ins','e_tax','a_cash','a_stock','a_ilp','a_save','a_house','a_other','l_mort','l_mortpay','a_tw','p_life1','p_life2','p_ready','p_monthly','p_edu','p_funeral','p_years','g_em','g_edu1pv','g_edu1','g_edu2pv','g_edu2','g_retage','g_retmon','g_ret','g_travpv','g_trav','g_giftpv','g_gift','g_giftyrs','g_pmnow','g_pmnew','h_cpi','h_ror','h_life'];
+var FIELDS = ['c_name','c_date','c_advisor','c_ver','m1_name','m1_age','m1_job','m1_inc','m1_risk','m1_share','m2_name','m2_age','m2_job','m2_inc','m2_risk','m2_share','k1_name','k1_age','k1_stage','k1_yrs','k2_name','k2_age','k2_stage','k2_yrs','i_1','i_2','i_3','e_live','e_travel','e_mort','e_ins','e_tax','a_cash','a_stock','a_ilp','a_save','a_house','a_other','l_mort','l_mortpay','a_tw','p_life1','p_life2','p_ready','p_monthly','p_edu','p_funeral','p_years','g_em','g_edu1pv','g_edu1','g_edu2pv','g_edu2','g_retage','g_retmon','g_ret','g_travpv','g_trav','g_giftpv','g_gift','g_giftyrs','g_pmnow','g_pmnew','i_dca','i_dcafv','h_cpi','h_ror','h_life'];
 function rocToday(){ var d = new Date(); return '民國 ' + (d.getFullYear() - 1911) + ' 年 ' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日'; }
 var cDateEl = document.getElementById('c_date');
 if (!cDateEl.value.trim() || cDateEl.value.indexOf('　　年') >= 0) cDateEl.value = rocToday();
 var DEFAULTS = {};
 FIELDS.forEach(function(id){ DEFAULTS[id] = document.getElementById(id).value; });
 // Fields the report calculations and figures actually consume. Empty -> n() silently becomes 0 -> wrong numbers.
-var REQ = ['h_cpi','h_ror','h_life','m1_age','m1_share','m2_age','m2_share','k1_age','k1_yrs','k2_age','k2_yrs','i_1','i_2','i_3','e_live','e_travel','e_mort','e_ins','e_tax','a_cash','a_stock','a_ilp','a_save','a_house','a_other','l_mort','a_tw','p_life1','p_life2','p_ready','p_funeral','p_years','g_em','g_edu1pv','g_edu2pv','g_retage','g_retmon','g_travpv','g_giftpv','g_giftyrs','g_pmnow','g_pmnew'];
+var REQ = ['h_cpi','h_ror','h_life','m1_age','m1_share','m2_age','m2_share','k1_age','k1_yrs','k2_age','k2_yrs','i_1','i_2','i_3','e_live','e_travel','e_mort','e_ins','e_tax','a_cash','a_stock','a_ilp','a_save','a_house','a_other','l_mort','a_tw','p_life1','p_life2','p_ready','p_funeral','p_years','g_em','g_edu1pv','g_edu2pv','g_retage','g_retmon','g_travpv','g_giftpv','g_giftyrs','g_pmnow','g_pmnew','i_dca'];
 REQ.forEach(function(id){
   var el = document.getElementById(id); if (!el) return;
   var f = el.closest('.field'); if (!f) return;
@@ -349,6 +352,7 @@ function backfillPV(o){
   var cpi = n('h_cpi') / 100 || 0.02;
   var pairs = [ ['g_edu1pv','g_edu1', n('k1_yrs')], ['g_edu2pv','g_edu2', n('k2_yrs')], ['g_giftpv','g_gift', n('g_giftyrs')], ['g_travpv','g_trav', Math.max(0, n('g_retage') - n('m1_age'))] ];
   pairs.forEach(function(pr){ if (o[pr[0]] === undefined && o[pr[1]] !== undefined) document.getElementById(pr[0]).value = Math.round(o[pr[1]] / Math.pow(1 + cpi, pr[2])); });
+  if (o['i_dca'] === undefined) document.getElementById('i_dca').value = '0';
 }
 function persist(){ var s = store(); s[current] = collect(); saveStore(s); setMetaCurrent(); refreshSel(); }
 function refreshSel(){
@@ -446,7 +450,7 @@ function simCashflow(saveMonthly){
   var age0 = n('m1_age'), retAge = n('g_retage'), life = n('h_life');
   var retYrs = Math.max(0, retAge - age0);
   var pool = n('a_cash') + n('a_stock') + n('a_ilp') + n('a_save');
-  var save = saveMonthly * 12 / 10000;
+  var save = (saveMonthly + n('i_dca')) * 12 / 10000;
   var emNeed = (n('e_live') + n('e_travel') + n('e_mort') + n('e_ins') + n('e_tax')) / 12 * n('g_em');
   var goals = [
     {label:'緊急預備金', y:0, amt:emNeed, paid:0},
@@ -497,6 +501,21 @@ function recalcDerived(){
   setv('l_mortpay', n('e_mort') * 10000 / 12);
   setv('m1_inc', n('i_1'));
   setv('m2_inc', n('i_2'));
+  // 定期定額投資: monthly contributions compounding at ror until retirement.
+  var dcaWan = n('i_dca') * 12 / 10000;
+  var fvDca = ror > 0 ? dcaWan * (Math.pow(1 + ror, retYrs) - 1) / ror : dcaWan * retYrs;
+  setv('i_dcafv', fvDca);
+  // consistency check: DCA + suggested retirement saving vs annual surplus
+  var incT = n('i_1') + n('i_2') + n('i_3');
+  var expT = n('e_live') + n('e_travel') + n('e_mort') + n('e_ins') + n('e_tax');
+  var surplusT = incT - expT;
+  var saveNew = dcaWan + n('g_pmnew') * 12 / 10000;
+  var hintEl = document.getElementById('o_savehint');
+  if (hintEl){
+    var pctT = surplusT > 0 ? Math.round(saveNew / surplusT * 100) : 0;
+    hintEl.textContent = '儲蓄合計（依建議情境）：定期定額 ' + fmt(dcaWan) + ' 萬＋退休提撥 ' + fmt(n('g_pmnew') * 12 / 10000) + ' 萬＝' + fmt(saveNew) + ' 萬/年，約占年度結餘 ' + fmt(surplusT) + ' 萬的 ' + pctT + '%' + (saveNew > surplusT ? '——超過結餘，請調低提撥或定期定額' : '');
+    hintEl.style.color = saveNew > surplusT ? '#dc2626' : '';
+  }
 }
 function renderSim(){
   recalcDerived();
@@ -717,6 +736,7 @@ function gen(){
     + '<div class="row" style="margin-top:14px; gap:20px;">'
     + '<div style="flex:1;"><div class="mini">現在</div><div class="bar-wrap" style="height:30px;"><div class="bar" style="width:' + pmW + '%; background:#64748b;"></div></div><div class="sm" style="margin-top:4px;">' + fmt(pmNow) + ' 元</div></div>'
     + '<div style="flex:1;"><div class="mini">建議</div><div class="bar-wrap" style="height:30px;"><div class="bar" style="width:100%; background:#3b82f6;"></div></div><div class="sm" style="margin-top:4px;">' + fmt(pmNew) + ' 元</div></div></div></div>'
+    + '<div class="card" style="margin-top:16px;"><b style="font-size:24px;">定期定額投資：每月 ' + fmt(n('i_dca')) + ' 元 → ' + n('g_retage') + ' 歲時累積約 ' + fmt(n('i_dcafv')) + ' 萬</b><div class="mini" style="margin-top:6px;">以投資報酬率 ' + r + '% 複利累積；此終值已包含在模擬資金池與下方兩情境結果內，不是額外一筆</div></div>'
     + '<div class="grid g2" style="margin-top:16px;">'
     + '<div class="card accent" style="border-left-color:#e5484d;"><div class="tag t-red">維持現況</div><div style="font-size:26px; font-weight:900; margin-top:10px;">' + sims.s0.gapAge + ' 歲出現資金缺口</div><div class="sm" style="margin-top:6px;">生涯現金流模擬（通膨 ' + n('h_cpi') + '%、報酬 ' + r + '%）</div></div>'
     + '<div class="card accent" style="border-left-color:#30a46c;"><div class="tag t-green">依建議調整</div><div style="font-size:26px; font-weight:900; margin-top:10px;">' + (sims.s1.gapAge >= n('h_life') ? '到 ' + n('h_life') + ' 歲皆為正現金流' : '缺口延後至 ' + sims.s1.gapAge + ' 歲（仍不足，需再調整）') + '</div><div class="sm" style="margin-top:6px;">提撥增加＋目標排序調整</div></div></div>'
@@ -797,7 +817,8 @@ function gen(){
     + '<div class="kv"><span class="sm">平均餘命</span><b style="font-size:22px;">' + n('h_life') + ' 歲</b></div></div>'
     + '<div class="card" style="margin-top:14px;"><b style="font-size:22px;">內建模擬估算說明（達成率・退休累積・缺口年齡）</b><div class="sm" style="margin-top:8px; line-height:1.8;">'
     + '可運用資產＝現金定存＋股票基金＋投資型保單＋儲蓄險現值（不含自用住宅與汽車），期初投入，每年以投資報酬率複利成長。<br>'
-    + '工作期間每年投入「每月退休提撥×12」：維持現況用目前提撥、依建議用建議提撥，其餘結餘視為花費；退休後停止投入與薪資。<br>'
+    + '工作期間每年投入「（每月定期定額投資＋每月退休提撥）×12」：定期定額兩情境相同，退休提撥維持現況用目前、依建議用建議金額，其餘結餘視為花費；退休後停止投入與薪資。<br>'
+    + '定期定額累積終值＝每月金額×12×[((1＋投資報酬率)^至退休年數−1)÷投資報酬率]，屬模擬資金池累積的一部分，非額外一筆。<br>'
     + '各目標終值由系統自動計算：終值＝現值（今天幣值）×(1＋通貨膨脹率)^距離年數（教育金依上大學年數、贈與依起始年、旅遊基金依至退休年數）。<br>'
     + '退休金需求終值＝退休首年提領額（退休後每月生活費×12×(1＋通膨率)^至退休年數）以實質報酬率 (1＋報酬率)/(1＋通膨率) 折現至退休時點之年金現值，給付至規劃餘命。<br>'
     + '緊急預備金視為現在到位；教育金、贈與、旅遊基金於指定年度以終值自資產池支付，不足時僅支付可負擔部分。<br>'
