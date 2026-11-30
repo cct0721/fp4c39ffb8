@@ -147,7 +147,7 @@ html.locked body { overflow:hidden; }
 </div>
 <div class="wrap">
   <h1 class="app">理財規劃儀表板</h1>
-  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v12・2026-11-30）</span></div>
+  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v13・2026-11-30）</span></div>
 
   <div class="toolbar">
     <select class="client" id="clientSel" onchange="loadClient()"></select>
@@ -276,8 +276,8 @@ var FIELDS = ['c_name','c_date','c_advisor','c_ver','m1_name','m1_age','m1_job',
 var DEFAULTS = {};
 FIELDS.forEach(function(id){ DEFAULTS[id] = document.getElementById(id).value; });
 // Fields the report calculations and figures actually consume. Empty -> n() silently becomes 0 -> wrong numbers.
-// i_dca (定期定額) and p_life2 (配偶壽險保額) are stored but not used by any calculation, so they are NOT required.
-var REQ = ['h_cpi','h_ror','h_grow','h_life','s_rate0','s_rate1','s_ret0','s_ret1','s_gapage','m1_age','m1_inc','m1_share','m2_age','m2_inc','m2_share','k1_age','k1_yrs','k2_age','k2_yrs','i_1','i_2','i_3','e_live','e_travel','e_mort','e_ins','e_tax','a_cash','a_stock','a_ilp','a_save','a_house','a_other','l_mort','l_mortpay','a_tw','p_life1','p_ready','p_monthly','p_edu','p_funeral','p_years','g_em','g_edu1','g_edu2','g_retage','g_retmon','g_ret','g_trav','g_gift','g_giftyrs','g_pmnow','g_pmnew'];
+// i_dca (定期定額) is stored but not used by any calculation, so it is NOT required.
+var REQ = ['h_cpi','h_ror','h_grow','h_life','s_rate0','s_rate1','s_ret0','s_ret1','s_gapage','m1_age','m1_inc','m1_share','m2_age','m2_inc','m2_share','k1_age','k1_yrs','k2_age','k2_yrs','i_1','i_2','i_3','e_live','e_travel','e_mort','e_ins','e_tax','a_cash','a_stock','a_ilp','a_save','a_house','a_other','l_mort','l_mortpay','a_tw','p_life1','p_life2','p_ready','p_monthly','p_edu','p_funeral','p_years','g_em','g_edu1','g_edu2','g_retage','g_retmon','g_ret','g_trav','g_gift','g_giftyrs','g_pmnow','g_pmnew'];
 REQ.forEach(function(id){
   var el = document.getElementById(id); if (!el) return;
   var f = el.closest('.field'); if (!f) return;
@@ -445,12 +445,18 @@ function compute(){
   c.mortRate = c.inc > 0 ? (n('l_mortpay') / 10000) / (c.inc / 12) * 100 : 0;
   c.freeRate = c.exp > 0 ? n('i_3') / c.exp * 100 : 0;
   c.need = n('p_monthly') * 12 * n('p_years') + n('p_edu') + n('l_mort') + n('p_funeral');
-  c.have = n('p_life1') + n('p_ready');
-  c.gap = Math.max(0, c.need - c.have);
+  c.have = n('p_life1') + n('p_life2') + n('p_ready');
   var sh1 = n('m1_share') / 100, sh2 = n('m2_share') / 100;
   if (sh1 + sh2 <= 0) { sh1 = 0.6; sh2 = 0.4; }
-  c.gap1 = c.gap * sh1 / (sh1 + sh2);
-  c.gap2 = c.gap * sh2 / (sh1 + sh2);
+  var w1 = sh1 / (sh1 + sh2), w2 = sh2 / (sh1 + sh2);
+  c.need1 = c.need * w1;
+  c.need2 = c.need * w2;
+  c.ready1 = n('p_ready') * w1;
+  c.ready2 = n('p_ready') * w2;
+  // Each member's side: need share minus own life insurance minus their share of ready assets.
+  c.gap1 = Math.max(0, c.need1 - n('p_life1') - c.ready1);
+  c.gap2 = Math.max(0, c.need2 - n('p_life2') - c.ready2);
+  c.gap = c.gap1 + c.gap2;
   c.addLife = Math.ceil(c.gap1 / 50) * 50;
   var r = n('h_ror');
   var retYrs = Math.max(1, n('g_retage') - n('m1_age'));
@@ -604,13 +610,13 @@ function gen(){
     + '<div class="row" style="justify-content:space-between;"><b style="font-size:23px;">應備家庭責任額</b><b style="font-size:30px; color:#fda4af;">' + fmt(c.need) + ' 萬</b></div>'
     + '<div class="mini" style="margin:4px 0 10px;">家人 ' + n('p_years') + ' 年生活費 ' + fmt(n('p_monthly')*12*n('p_years')) + '＋子女教育 ' + fmt(n('p_edu')) + '＋房貸餘額 ' + fmt(n('l_mort')) + '＋喪葬醫療預備 ' + fmt(n('p_funeral')) + '</div>'
     + '<div class="bar-wrap" style="height:34px;"><div class="bar" style="width:100%; background:#e5484d;"></div></div>'
-    + '<div class="row" style="justify-content:space-between; margin-top:16px;"><b style="font-size:23px;">已備（壽險 ' + fmt(n('p_life1')) + '＋勞保與可變現 ' + fmt(n('p_ready')) + '）</b><b style="font-size:30px; color:#6ee7b7;">' + fmt(c.have) + ' 萬</b></div>'
+    + '<div class="row" style="justify-content:space-between; margin-top:16px;"><b style="font-size:23px;">已備（本人壽險 ' + fmt(n('p_life1')) + '＋配偶壽險 ' + fmt(n('p_life2')) + '＋勞保與可變現 ' + fmt(n('p_ready')) + '）</b><b style="font-size:30px; color:#6ee7b7;">' + fmt(c.have) + ' 萬</b></div>'
     + '<div class="bar-wrap" style="height:34px; margin-top:10px;"><div class="bar" style="width:' + bw(c.have) + '%; background:#30a46c;"></div></div>'
     + '<div class="row" style="justify-content:space-between; margin-top:16px;"><b style="font-size:23px;">保障缺口</b><b style="font-size:34px; color:#f76b15;">' + fmt(c.gap) + ' 萬</b></div>'
     + '<div class="bar-wrap" style="height:34px; margin-top:10px;"><div class="bar" style="width:' + bw(c.gap) + '%; background:repeating-linear-gradient(45deg,#f76b15,#f76b15 10px,#d97706 10px,#d97706 20px);"></div></div></div>'
     + '<div class="grid g2" style="margin-top:16px;">'
-    + '<div class="card" style="text-align:center;"><div class="lbl">' + esc(t('m1_name')) + '缺口（' + n('m1_share') + '%）</div><div class="num" style="color:#fda4af;">' + fmt(c.gap1) + '<span style="font-size:20px;"> 萬</span></div><div class="mini">建議以定期壽險補足約 ' + fmt(c.addLife) + ' 萬</div></div>'
-    + '<div class="card" style="text-align:center;"><div class="lbl">' + esc(t('m2_name')) + '缺口（' + n('m2_share') + '%）</div><div class="num" style="color:#fda4af;">' + fmt(c.gap2) + '<span style="font-size:20px;"> 萬</span></div><div class="mini">另請檢視實支實付醫療</div></div></div>'
+    + '<div class="card" style="text-align:center;"><div class="lbl">' + esc(t('m1_name')) + '缺口（' + n('m1_share') + '%）</div><div class="num" style="color:#fda4af;">' + fmt(c.gap1) + '<span style="font-size:20px;"> 萬</span></div><div class="mini">需求 ' + fmt(c.need1) + ' − 壽險 ' + fmt(n('p_life1')) + ' − 勞保與可變現 ' + fmt(c.ready1) + '</div><div class="mini">建議以定期壽險補足約 ' + fmt(c.addLife) + ' 萬</div></div>'
+    + '<div class="card" style="text-align:center;"><div class="lbl">' + esc(t('m2_name')) + '缺口（' + n('m2_share') + '%）</div><div class="num" style="color:#fda4af;">' + fmt(c.gap2) + '<span style="font-size:20px;"> 萬</span></div><div class="mini">需求 ' + fmt(c.need2) + ' − 壽險 ' + fmt(n('p_life2')) + ' − 勞保與可變現 ' + fmt(c.ready2) + '</div><div class="mini">另請檢視實支實付醫療</div></div></div>'
     + footBar() + '</div>';
   var pmNow = n('g_pmnow'), pmNew = n('g_pmnew');
   var pmW = pmNew > 0 ? Math.min(100, pmNow / pmNew * 100) : 0;
