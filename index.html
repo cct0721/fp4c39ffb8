@@ -644,13 +644,13 @@ function calcDocHtml(){
   var dcaWan = n('i_dca') * 12 / 10000;
   var s0 = simCashflow(n('g_pmnow')), s1 = simCashflow(n('g_pmnew'));
   function row(name, badge, cls, desc, ex){
-    return '<div style="padding:10px 0; border-top:1px solid rgba(120,130,150,.25);"><b style="font-size:19px;">' + name + '</b> <span class="tag ' + cls + '">' + badge + '</span>'
+    return '<div style="padding:10px 0; border-top:1px solid rgba(120,130,150,.25);"><b style="font-size:19px; color:#eef2fb;">' + name + '</b> <span class="tag ' + cls + '">' + badge + '</span>'
       + '<div class="sm" style="margin-top:3px; line-height:1.75;">' + desc + '</div>'
       + (ex ? '<div class="sm" style="margin-top:2px; line-height:1.75;"><span class="tag t-orange">範例代入</span> ' + ex + '</div>' : '')
       + '</div>';
   }
-  function grp(t){ return '<div style="margin-top:16px; font-size:20px; font-weight:900;">' + t + '</div>'; }
-  var H = '<div class="card" style="margin-top:16px;"><b style="font-size:23px;">欄位與計算對照表</b>'
+  function grp(t){ return '<div style="margin-top:16px; font-size:20px; font-weight:900; color:#eef2fb;">' + t + '</div>'; }
+  var H = '<div class="card" style="margin-top:16px;"><b style="font-size:23px; color:#eef2fb;">欄位與計算對照表</b>'
     + '<div class="sm" style="margin-top:6px; line-height:1.75;">所有數字都來自同一套假設（通膨 ' + cpi + '%、投資報酬率 ' + ror + '%、規劃餘命 ' + n('h_life') + ' 歲）。「必填」共 ' + REQ.length + ' 項，空白會在產生報告時提示；「選填」留空不影響其他數字；「自動」由系統推算、唯讀，不須填寫。以下範例代入的是目前表單的實際數值。</div>';
 
   H += grp('一、輸入欄位');
