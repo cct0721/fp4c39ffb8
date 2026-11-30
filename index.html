@@ -152,7 +152,7 @@ html.locked body { overflow:hidden; }
 </div>
 <div class="wrap">
   <h1 class="app">理財規劃儀表板</h1>
-  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v21・2026-11-30）</span></div>
+  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v22・2026-11-30）</span></div>
 
   <div class="toolbar">
     <select class="client" id="clientSel" onchange="loadClient()"></select>
@@ -262,9 +262,11 @@ html.locked body { overflow:hidden; }
     <div class="field"><label>退休金需求終值（自動計算）</label><input id="g_ret" type="number" inputmode="decimal" value="2245" readonly tabindex="-1"><div class="hint">由月生活費現值×12、退休年齡、餘命、通膨率與報酬率推算</div></div>
     <div class="field"><label>旅遊基金現值（今天幣值）</label><input id="g_travpv" type="number" inputmode="decimal" value="175"></div>
     <div class="field"><label>旅遊基金終值（自動計算，退休時使用）</label><input id="g_trav" type="number" inputmode="decimal" value="240" readonly tabindex="-1"></div>
-    <div class="field"><label>分年贈與現值（今天幣值）</label><input id="g_giftpv" type="number" inputmode="decimal" value="328"></div>
-    <div class="field"><label>分年贈與終值（自動計算）</label><input id="g_gift" type="number" inputmode="decimal" value="400" readonly tabindex="-1"></div>
-    <div class="field"><label>贈與準備起始（年後）</label><input id="g_giftyrs" type="number" inputmode="numeric" value="10"></div>
+    <div class="field"><label>分年贈與總額現值（萬）（選填）</label><input id="g_giftpv" type="number" inputmode="decimal" value="328"><div class="hint">今天幣值的贈與總額，系統逐年依免稅額度推算完成年數；留空代表無贈與規劃。資產超過遺產稅免稅額（現行 1,333 萬）時較有規劃必要</div></div>
+    <div class="field"><label>贈與總額終值（自動計算）</label><input id="g_gift" type="number" inputmode="decimal" value="400" readonly tabindex="-1"></div>
+    <div class="field req"><label>每年贈與稅免稅額（萬）<em>必填</em></label><input id="g_giftfree" type="number" inputmode="numeric" value="244"><div class="hint">現行 244 萬/年（財政部 115 年公告），顧問可修改</div></div>
+    <div class="field"><label>贈與完成所需年數（自動計算）</label><input id="g_giftyrs_need" type="number" value="2" readonly tabindex="-1"></div>
+    <div class="field"><label>贈與準備起始（年後）（選填）</label><input id="g_giftyrs" type="number" inputmode="numeric" value="10"></div>
     <div class="field"><label>目前每月退休提撥（元）</label><input id="g_pmnow" type="number" inputmode="numeric" value="8000"></div>
     <div class="field"><label>建議每月退休提撥（元）</label><input id="g_pmnew" type="number" inputmode="numeric" value="24000"></div>
     <div class="field"><label>每月定期定額投資（元）</label><input id="i_dca" type="number" inputmode="numeric" value="20000"><div class="hint">投資帳戶每月扣款（基金／股票），與退休提撥是兩筆不同的錢；退休時停止扣款</div></div>
@@ -284,14 +286,14 @@ html.locked body { overflow:hidden; }
 </div>
 <div id="report"></div>
 <script>
-var FIELDS = ['c_name','c_date','c_advisor','c_ver','m1_name','m1_age','m1_job','m1_inc','m1_risk','m1_share','m2_name','m2_age','m2_job','m2_inc','m2_risk','m2_share','k1_name','k1_age','k1_stage','k1_yrs','k2_name','k2_age','k2_stage','k2_yrs','i_1','i_2','i_3','e_live','e_travel','e_mort','e_ins','e_tax','a_cash','a_stock','a_ilp','a_save','a_house','a_other','l_mort','l_mortpay','a_tw','p_life1','p_life2','p_ready','p_monthly','p_edu','p_funeral','p_years','g_em','g_edu1pv','g_edu1','g_edu2pv','g_edu2','g_retage','g_retmon','g_ret','g_travpv','g_trav','g_giftpv','g_gift','g_giftyrs','g_pmnow','g_pmnew','i_dca','i_dcafv','h_cpi','h_ror','h_life'];
+var FIELDS = ['c_name','c_date','c_advisor','c_ver','m1_name','m1_age','m1_job','m1_inc','m1_risk','m1_share','m2_name','m2_age','m2_job','m2_inc','m2_risk','m2_share','k1_name','k1_age','k1_stage','k1_yrs','k2_name','k2_age','k2_stage','k2_yrs','i_1','i_2','i_3','e_live','e_travel','e_mort','e_ins','e_tax','a_cash','a_stock','a_ilp','a_save','a_house','a_other','l_mort','l_mortpay','a_tw','p_life1','p_life2','p_ready','p_monthly','p_edu','p_funeral','p_years','g_em','g_edu1pv','g_edu1','g_edu2pv','g_edu2','g_retage','g_retmon','g_ret','g_travpv','g_trav','g_giftpv','g_gift','g_giftfree','g_giftyrs_need','g_giftyrs','g_pmnow','g_pmnew','i_dca','i_dcafv','h_cpi','h_ror','h_life'];
 function rocToday(){ var d = new Date(); return '民國 ' + (d.getFullYear() - 1911) + ' 年 ' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日'; }
 var cDateEl = document.getElementById('c_date');
 if (!cDateEl.value.trim() || cDateEl.value.indexOf('　　年') >= 0) cDateEl.value = rocToday();
 var DEFAULTS = {};
 FIELDS.forEach(function(id){ DEFAULTS[id] = document.getElementById(id).value; });
 // Fields the report calculations and figures actually consume. Empty -> n() silently becomes 0 -> wrong numbers.
-var REQ = ['h_cpi','h_ror','h_life','m1_age','m1_share','m2_age','m2_share','k1_age','k1_yrs','k2_age','k2_yrs','i_1','i_2','i_3','e_live','e_travel','e_mort','e_ins','e_tax','a_cash','a_stock','a_ilp','a_save','a_house','a_other','l_mort','a_tw','p_life1','p_life2','p_ready','p_funeral','p_years','g_em','g_edu1pv','g_edu2pv','g_retage','g_retmon','g_travpv','g_giftpv','g_giftyrs','g_pmnow','g_pmnew','i_dca'];
+var REQ = ['h_cpi','h_ror','h_life','m1_age','m1_share','m2_age','m2_share','k1_age','k1_yrs','k2_age','k2_yrs','i_1','i_2','i_3','e_live','e_travel','e_mort','e_ins','e_tax','a_cash','a_stock','a_ilp','a_save','a_house','a_other','l_mort','a_tw','p_life1','p_life2','p_ready','p_funeral','p_years','g_em','g_edu1pv','g_edu2pv','g_giftfree','g_retage','g_retmon','g_travpv','g_pmnow','g_pmnew','i_dca'];
 REQ.forEach(function(id){
   var el = document.getElementById(id); if (!el) return;
   var f = el.closest('.field'); if (!f) return;
@@ -455,10 +457,10 @@ function simCashflow(saveMonthly){
   var goals = [
     {label:'緊急預備金', y:0, amt:emNeed, paid:0},
     {label:'子女教育金（' + esc(t('k1_name')) + '）', y:n('k1_yrs'), amt:n('g_edu1'), paid:0},
-    {label:'子女教育金（' + esc(t('k2_name')) + '）', y:n('k2_yrs'), amt:n('g_edu2'), paid:0},
-    {label:'分年贈與', y:n('g_giftyrs'), amt:n('g_gift'), paid:0},
-    {label:'旅遊基金', y:retYrs, amt:n('g_trav'), paid:0}
+    {label:'子女教育金（' + esc(t('k2_name')) + '）', y:n('k2_yrs'), amt:n('g_edu2'), paid:0}
   ];
+  var giftTotal = n('g_gift'), giftStart = n('g_giftyrs'), giftPer = n('g_giftfree'), giftPaid = 0;
+  goals.push({label:'旅遊基金', y:retYrs, amt:n('g_trav'), paid:0});
   var poolAtRet = null, gapAge = 0;
   for (var y = 0; y <= Math.max(0, life - age0); y++){
     var age = age0 + y;
@@ -468,6 +470,10 @@ function simCashflow(saveMonthly){
       var g = goals[gi];
       if (g.y === y){ g.paid = Math.min(Math.max(pool, 0), g.amt); pool -= g.paid; }
     }
+    if (giftTotal > 0 && y >= giftStart && giftPaid < giftTotal){
+      var gpay = Math.min(giftPer, giftTotal - giftPaid, Math.max(pool, 0));
+      pool -= gpay; giftPaid += gpay;
+    }
     if (age >= retAge){
       if (poolAtRet === null) poolAtRet = Math.max(pool, 0);
       pool -= n('g_retmon') * 12 * Math.pow(1 + cpi, y);
@@ -475,6 +481,7 @@ function simCashflow(saveMonthly){
     if (pool < 0 && !gapAge) gapAge = age;
   }
   if (poolAtRet === null) poolAtRet = Math.max(pool, 0);
+  if (giftTotal > 0) goals.push({label:'分年贈與（' + (giftPer > 0 ? Math.ceil(giftTotal / giftPer) : 0) + ' 年）', y:giftStart, amt:giftTotal, paid:giftPaid});
   goals.push({label:'退休需求', y:retYrs, amt:n('g_ret'), paid:Math.min(Math.max(poolAtRet, 0), n('g_ret'))});
   var paid = 0, total = 0;
   for (var k = 0; k < goals.length; k++){ paid += goals[k].paid; total += goals[k].amt; }
@@ -489,7 +496,10 @@ function recalcDerived(){
   var setv = function(id, v){ var el = document.getElementById(id); if (el) el.value = Math.round(v); };
   setv('g_edu1', n('g_edu1pv') * Math.pow(1 + cpi, Math.max(0, n('k1_yrs'))));
   setv('g_edu2', n('g_edu2pv') * Math.pow(1 + cpi, Math.max(0, n('k2_yrs'))));
-  setv('g_gift', n('g_giftpv') * Math.pow(1 + cpi, Math.max(0, n('g_giftyrs'))));
+  if (String(document.getElementById('g_giftpv').value).trim() === ''){ document.getElementById('g_gift').value = ''; }
+  else { setv('g_gift', n('g_giftpv') * Math.pow(1 + cpi, Math.max(0, n('g_giftyrs')))); }
+  var gft = n('g_gift'), gff = n('g_giftfree');
+  setv('g_giftyrs_need', gft > 0 && gff > 0 ? Math.ceil(gft / gff) : 0);
   setv('g_trav', n('g_travpv') * Math.pow(1 + cpi, retYrs));
   var nYears = Math.max(0, n('h_life') - n('g_retage'));
   var w0 = n('g_retmon') * 12 * Math.pow(1 + cpi, retYrs);
@@ -570,7 +580,9 @@ function compute(){
   c.pvEdu2 = pv(n('g_edu2'), n('k2_yrs'), r);
   c.pvRet = pv(n('g_ret'), retYrs, r);
   c.pvTrav = pv(n('g_trav'), retYrs, r);
-  c.pvGift = pv(n('g_gift'), n('g_giftyrs'), r);
+  c.giftNyrs = n('g_gift') > 0 && n('g_giftfree') > 0 ? Math.ceil(n('g_gift') / n('g_giftfree')) : 0;
+  c.pvGift = 0;
+  for (var gk = 0; gk < c.giftNyrs; gk++){ c.pvGift += Math.min(n('g_giftfree'), n('g_gift') - gk * n('g_giftfree')) / Math.pow(1 + r / 100, n('g_giftyrs') + gk); }
   c.pvSum = c.pvEm + c.pvEdu1 + c.pvEdu2 + c.pvRet + c.pvTrav + c.pvGift;
   c.retLife = n('h_life') - n('g_retage');
   c.pct = function(x){ return c.assets > 0 ? x / c.assets * 100 : 0; };
@@ -707,20 +719,7 @@ function gen(){
     + '<div class="card accent" style="border-left-color:#e5484d;"><b style="font-size:21px;">緊急預備金</b><div class="num" style="color:#fda4af;">' + fmt(c.pvEm) + '<span style="font-size:20px;"> 萬</span></div><div class="mini">' + n('g_em') + ' 個月家庭支出</div></div>'
     + '<div class="card accent" style="border-left-color:#f76b15;"><b style="font-size:21px;">子女教育金</b><div class="num" style="color:#fcd34d;">' + fmt(c.pvEdu1 + c.pvEdu2) + '<span style="font-size:20px;"> 萬現值</span></div><div class="mini">' + esc(t('k1_name')) + ' ' + fmt(c.pvEdu1) + '＋' + esc(t('k2_name')) + ' ' + fmt(c.pvEdu2) + '</div></div>'
     + '<div class="card accent" style="border-left-color:#3b82f6;"><b style="font-size:21px;">退休規劃</b><div class="num" style="color:#7dd3fc;">' + fmt(c.pvRet) + '<span style="font-size:20px;"> 萬現值</span></div><div class="mini">' + n('g_retage') + ' 歲起每月 ' + n('g_retmon') + ' 萬（終值 ' + fmt(n('g_ret')) + ' 萬）</div></div>'
-    + '<div class="card accent" style="border-left-color:#a855f7;"><b style="font-size:21px;">旅遊＋傳承</b><div class="num" style="color:#d8b4fe;">' + fmt(c.pvTrav + c.pvGift) + '<span style="font-size:20px;"> 萬現值</span></div><div class="mini">旅遊 ' + fmt(c.pvTrav) + '＋分年贈與 ' + fmt(c.pvGift) + '</div></div></div>'
-    + '<div class="card" style="margin-top:14px; text-align:center;"><span class="sm">全部目標現值合計約 </span><b style="font-size:34px; color:#f5c542;">' + fmt(c.pvSum) + ' 萬</b><span class="sm">（風險保障另以保費支應）</span></div>'
-    + footBar() + '</div>';
-
-  var bw = function(x){ return c.need > 0 ? Math.min(100, x / c.need * 100) : 0; };
-  R += '<div class="page"><div class="head"><span class="pill">伍、目標需求分析 ①</span><h1>缺口在哪裡？</h1><div class="sub">萬一家庭支柱倒下，家人的生活費、學費、房貸誰來付</div></div>'
-    + '<div class="card">'
-    + '<div class="row" style="justify-content:space-between;"><b style="font-size:23px;">應備家庭責任額</b><b style="font-size:30px; color:#fda4af;">' + fmt(c.need) + ' 萬</b></div>'
-    + '<div class="mini" style="margin:4px 0 10px;">家人 ' + n('p_years') + ' 年生活費 ' + fmt(n('p_monthly')*12*n('p_years')) + '＋子女教育 ' + fmt(n('p_edu')) + '＋房貸餘額 ' + fmt(n('l_mort')) + '＋喪葬醫療預備 ' + fmt(n('p_funeral')) + '</div>'
-    + '<div class="bar-wrap" style="height:34px;"><div class="bar" style="width:100%; background:#e5484d;"></div></div>'
-    + '<div class="row" style="justify-content:space-between; margin-top:16px;"><b style="font-size:23px;">已備（本人壽險 ' + fmt(n('p_life1')) + '＋配偶壽險 ' + fmt(n('p_life2')) + '＋勞保與可變現 ' + fmt(n('p_ready')) + '）</b><b style="font-size:30px; color:#6ee7b7;">' + fmt(c.have) + ' 萬</b></div>'
-    + '<div class="bar-wrap" style="height:34px; margin-top:10px;"><div class="bar" style="width:' + bw(c.have) + '%; background:#30a46c;"></div></div>'
-    + '<div class="row" style="justify-content:space-between; margin-top:16px;"><b style="font-size:23px;">保障缺口</b><b style="font-size:34px; color:#f76b15;">' + fmt(c.gap) + ' 萬</b></div>'
-    + '<div class="bar-wrap" style="height:34px; margin-top:10px;"><div class="bar" style="width:' + bw(c.gap) + '%; background:repeating-linear-gradient(45deg,#f76b15,#f76b15 10px,#d97706 10px,#d97706 20px);"></div></div></div>'
+    + '<div class="card accent" style="border-left-color:#a855f7;"><b style="font-size:21px;">旅遊＋傳承</b><div class="num" style="color:#d8b4fe;">' + fmt(c.pvTrav + c.pvGift) + '<span style="font-size:20px;"> 萬現值</span></div><div class="mini">旅遊 ' + fmt(c.pvTrav) + (n('g_gift') > 0 ? '＋贈與 ' + fmt(c.pvGift) + '·分 ' + c.giftNyrs + ' 年' : '；無贈與規劃') + '</div></div></div>'
     + '<div class="grid g2" style="margin-top:16px;">'
     + '<div class="card" style="text-align:center;"><div class="lbl">' + esc(t('m1_name')) + '缺口（' + n('m1_share') + '%）</div><div class="num" style="color:#fda4af;">' + fmt(c.gap1) + '<span style="font-size:20px;"> 萬</span></div><div class="mini">需求 ' + fmt(c.need1) + ' − 壽險 ' + fmt(n('p_life1')) + ' − 勞保與可變現 ' + fmt(c.ready1) + '</div><div class="mini">建議以定期壽險補足約 ' + fmt(c.addLife) + ' 萬</div></div>'
     + '<div class="card" style="text-align:center;"><div class="lbl">' + esc(t('m2_name')) + '缺口（' + n('m2_share') + '%）</div><div class="num" style="color:#fda4af;">' + fmt(c.gap2) + '<span style="font-size:20px;"> 萬</span></div><div class="mini">需求 ' + fmt(c.need2) + ' − 壽險 ' + fmt(n('p_life2')) + ' − 勞保與可變現 ' + fmt(c.ready2) + '</div><div class="mini">另請檢視實支實付醫療</div></div></div>'
@@ -784,16 +783,20 @@ function gen(){
     + '<div class="card"><div class="row" style="justify-content:space-between;"><b style="font-size:22px;">台股集中度</b><div><span class="sm" style="color:#fda4af;">' + n('a_tw') + '%</span> <span class="arrow">→</span> <b style="font-size:30px; color:#6ee7b7;">35% 以下</b></div></div>'
     + '<div class="sm" style="margin-top:8px;">波動度下降，符合「' + esc(t('m1_risk')) + '」風險屬性；醫療保障升級為實支實付＋重大傷病。</div></div></div>'
     + '<div class="foot">所有數字皆來自同一套假設（見附錄頁），避免前後口径不一。</div></div>';
+  var actRows = [
+    '<div style="flex:1;"><b style="font-size:21px;">補足保障</b><div class="mini">定期壽險與醫療險要保、體檢與核保（顧問＋客戶）</div></div><span class="tag t-red">1 個月內</span>',
+    '<div style="flex:1;"><b style="font-size:21px;">預備金專戶</b><div class="mini">開立獨立帳戶並存入 ' + fmt(c.pvEm) + ' 萬（客戶）</div></div><span class="tag t-red">1 個月內</span>',
+    '<div style="flex:1;"><b style="font-size:21px;">保單受益人</b><div class="mini">重新指定並留存文件（顧問協助）</div></div><span class="tag t-orange">2 個月內</span>',
+    '<div style="flex:1;"><b style="font-size:21px;">投資重整</b><div class="mini">保單標的檢視、調整配置（顧問＋客戶）</div></div><span class="tag t-blue">3 個月內</span>',
+    '<div style="flex:1;"><b style="font-size:21px;">退休提撥</b><div class="mini">每月 ' + fmt(pmNew) + ' 元自動扣款＋勞退自提（客戶）</div></div><span class="tag t-blue">3 個月內</span>',
+    '<div style="flex:1;"><b style="font-size:21px;">教育專戶</b><div class="mini">定期定額重新指定用途（客戶）</div></div><span class="tag t-blue">3 個月內</span>'
+  ];
+  if (n('g_gift') > 0) actRows.push('<div style="flex:1;"><b style="font-size:21px;">分年贈與</b><div class="mini">第 ' + n('g_giftyrs') + ' 年起每年 ' + fmt(n('g_giftfree')) + ' 萬、分 ' + c.giftNyrs + ' 年完成，並留存申報紀錄（客戶＋會計師）</div></div><span class="tag t-gray">每年 1 月</span>');
+  actRows.push('<div style="flex:1;"><b style="font-size:21px;">年度檢視</b><div class="mini">第一次年度回顧會議（雙方）</div></div><span class="tag t-gray">12 個月後</span>');
+  var actHtml = '';
+  actRows.forEach(function(row, idx){ actHtml += '<div class="card row"><div class="stepnum">' + (idx + 1) + '</div>' + row + '</div>'; });
   R += '<div class="page"><div class="head"><span class="pill">捌、執行計畫</span><h1>行動清單</h1><div class="sub">這張表也是下次檢視會議的對帳單</div></div>'
-    + '<div class="grid" style="gap:12px;">'
-    + '<div class="card row"><div class="stepnum">1</div><div style="flex:1;"><b style="font-size:21px;">補足保障</b><div class="mini">定期壽險與醫療險要保、體檢與核保（顧問＋客戶）</div></div><span class="tag t-red">1 個月內</span></div>'
-    + '<div class="card row"><div class="stepnum">2</div><div style="flex:1;"><b style="font-size:21px;">預備金專戶</b><div class="mini">開立獨立帳戶並存入 ' + fmt(c.pvEm) + ' 萬（客戶）</div></div><span class="tag t-red">1 個月內</span></div>'
-    + '<div class="card row"><div class="stepnum">3</div><div style="flex:1;"><b style="font-size:21px;">保單受益人</b><div class="mini">重新指定並留存文件（顧問協助）</div></div><span class="tag t-orange">2 個月內</span></div>'
-    + '<div class="card row"><div class="stepnum">4</div><div style="flex:1;"><b style="font-size:21px;">投資重整</b><div class="mini">保單標的檢視、調整配置（顧問＋客戶）</div></div><span class="tag t-blue">3 個月內</span></div>'
-    + '<div class="card row"><div class="stepnum">5</div><div style="flex:1;"><b style="font-size:21px;">退休提撥</b><div class="mini">每月 ' + fmt(pmNew) + ' 元自動扣款＋勞退自提（客戶）</div></div><span class="tag t-blue">3 個月內</span></div>'
-    + '<div class="card row"><div class="stepnum">6</div><div style="flex:1;"><b style="font-size:21px;">教育專戶</b><div class="mini">定期定額重新指定用途（客戶）</div></div><span class="tag t-blue">3 個月內</span></div>'
-    + '<div class="card row"><div class="stepnum">7</div><div style="flex:1;"><b style="font-size:21px;">分年贈與</b><div class="mini">明年起執行並留存申報紀錄（客戶＋會計師）</div></div><span class="tag t-gray">每年 1 月</span></div>'
-    + '<div class="card row"><div class="stepnum">8</div><div style="flex:1;"><b style="font-size:21px;">年度檢視</b><div class="mini">第一次年度回顧會議（雙方）</div></div><span class="tag t-gray">12 個月後</span></div></div>'
+    + '<div class="grid" style="gap:12px;">' + actHtml + '</div>'
     + footBar() + '</div>';
 
   R += '<div class="page"><div class="head"><span class="pill">玖、定期檢視</span><h1>定期檢視機制</h1><div class="sub">規劃不是做一次，是陪著走</div></div>'
@@ -819,9 +822,10 @@ function gen(){
     + '可運用資產＝現金定存＋股票基金＋投資型保單＋儲蓄險現值（不含自用住宅與汽車），期初投入，每年以投資報酬率複利成長。<br>'
     + '工作期間每年投入「（每月定期定額投資＋每月退休提撥）×12」：定期定額兩情境相同，退休提撥維持現況用目前、依建議用建議金額，其餘結餘視為花費；退休後停止投入與薪資。<br>'
     + '定期定額累積終值＝每月金額×12×[((1＋投資報酬率)^至退休年數−1)÷投資報酬率]，屬模擬資金池累積的一部分，非額外一筆。<br>'
+    + '分年贈與：自「贈與準備起始」年度起，每年以贈與稅免稅額（預設 244 萬，財政部公告現行額度，可修改）為上限自資產池逐年提領，直至總額完成；所需年數＝總額終值÷每年額度（無條件進位）；目標現值按各年提領額折現合計。<br>'
     + '各目標終值由系統自動計算：終值＝現值（今天幣值）×(1＋通貨膨脹率)^距離年數（教育金依上大學年數、贈與依起始年、旅遊基金依至退休年數）。<br>'
     + '退休金需求終值＝退休首年提領額（退休後每月生活費×12×(1＋通膨率)^至退休年數）以實質報酬率 (1＋報酬率)/(1＋通膨率) 折現至退休時點之年金現值，給付至規劃餘命。<br>'
-    + '緊急預備金視為現在到位；教育金、贈與、旅遊基金於指定年度以終值自資產池支付，不足時僅支付可負擔部分。<br>'
+    + '緊急預備金視為現在到位；教育金、旅遊基金於指定年度以終值自資產池支付，贈與自起始年度起逐年提領，不足時僅支付可負擔部分。<br>'
     + '退休需求以「退休時點資產池餘額」與需求終值比較；退休後每年自資產池提領「退休後每月生活費×12」，按通膨率逐年調整，模擬至規劃餘命。<br>'
     + '資金缺口出現年齡＝資產池首次轉負的年齡；全程不缺錢則顯示餘命歲數。達成率為各目標可支應比例依需求金額加權，上限 100%。<br>'
     + '以上為簡化估算，未計稅負與保費變動、市場波動，實際結果請以完整財務模擬為準。</div></div>'
