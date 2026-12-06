@@ -486,7 +486,7 @@ function simCashflow(saveMonthly){
   var poolAtRet = null, gapAge = 0;
   for (var y = 0; y <= Math.max(0, life - age0); y++){
     var age = age0 + y;
-    poolC = poolC * (1 + cr); poolI = poolI * (1 + r); pool = poolC + poolI;
+    if (y !== retYrs){ poolC = poolC * (1 + cr); poolI = poolI * (1 + r); pool = poolC + poolI; } // 退休當年(y===retYrs)不再多長一年，讓退休時資產與定期定額終值同一時點
     if (age < retAge){ poolI += save; pool += save; }
     for (var gi = 0; gi < goals.length; gi++){
       var g = goals[gi];
