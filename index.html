@@ -182,7 +182,7 @@ html.locked body { overflow:hidden; }
       <div class="simcell"><div class="hint">退休專戶累積・維持現況（萬）</div><div class="simval" id="o_ret0">–</div></div>
       <div class="simcell"><div class="hint">退休專戶累積・依建議（萬）</div><div class="simval" id="o_ret1">–</div></div>
       <div class="simcell" style="grid-column:1 / -1;"><div class="hint">資金缺口出現年齡（維持現況）</div><div class="simval" id="o_gapage">–</div></div>
-    </div><div class="hint" style="margin-top:6px">模擬結果由內建模型依上方假設即時自動估算（唯讀，不需填寫）：可運用資產（現金定存＋股票基金＋投資型保單＋儲蓄險，不含自用住宅與汽車）以投資報酬率逐年複利；工作期間每年投入「（每月定期定額投資＋每月退休提撥）×12」（定期定額兩情境相同；退休提撥維持現況用目前、依建議用建議金額），其餘結餘視為花費；目標到期以終值自資產池支付，不足時僅付可負擔部分；退休後按通膨提領生活費至餘命。各目標終值與退休金需求終值由系統依通膨率與報酬率自動計算（⑦區唯讀欄位，不須填寫）。完整假設見報告附錄頁。</div></div>
+    </div><div class="hint" style="margin-top:6px">模擬結果由內建模型依上方假設即時自動估算（唯讀，不需填寫）：可運用資產（現金定存＋股票基金＋投資型保單＋儲蓄險，不含自用住宅與汽車），其中現金定存以 0% 利率計、不隨投資增值，其餘以投資報酬率逐年複利；工作期間每年投入「（每月定期定額投資＋每月退休提撥）×12」（定期定額兩情境相同；退休提撥維持現況用目前、依建議用建議金額），其餘結餘視為花費；目標到期以終值自資產池支付，不足時僅付可負擔部分；退休後按通膨提領生活費至餘命。各目標終值與退休金需求終值由系統依通膨率與報酬率自動計算（⑦區唯讀欄位，不須填寫）。完整假設見報告附錄頁。</div></div>
   </div></details>
   <details open><summary>② 委託資訊</summary><div class="fgrid">
     <div class="field"><label>客戶稱呼</label><input id="c_name" value="黃先生"></div>
@@ -467,11 +467,13 @@ function giftSchedule(){
   }
   return sched;
 }
+var CASH_RATE = 0; // 現金定存年利率（%）：現金不隨投資增值，改這裡
 function simCashflow(saveMonthly){
-  var r = n('h_ror') / 100, cpi = n('h_cpi') / 100;
+  var r = n('h_ror') / 100, cpi = n('h_cpi') / 100, cr = CASH_RATE / 100;
   var age0 = n('m1_age'), retAge = n('g_retage'), life = n('h_life');
   var retYrs = Math.max(0, retAge - age0);
-  var pool = n('a_cash') + n('a_stock') + n('a_ilp') + n('a_save');
+  var poolC = n('a_cash'), poolI = n('a_stock') + n('a_ilp') + n('a_save');
+  var pool = poolC + poolI;
   var save = (saveMonthly + n('i_dca')) * 12 / 10000;
   var emNeed = (n('e_live') + n('e_travel') + n('e_mort') + n('e_ins') + n('e_tax')) / 12 * n('g_em');
   var goals = [
@@ -484,20 +486,20 @@ function simCashflow(saveMonthly){
   var poolAtRet = null, gapAge = 0;
   for (var y = 0; y <= Math.max(0, life - age0); y++){
     var age = age0 + y;
-    pool = pool * (1 + r);
-    if (age < retAge) pool += save;
+    poolC = poolC * (1 + cr); poolI = poolI * (1 + r); pool = poolC + poolI;
+    if (age < retAge){ poolI += save; pool += save; }
     for (var gi = 0; gi < goals.length; gi++){
       var g = goals[gi];
-      if (g.y === y){ g.paid = Math.min(Math.max(pool, 0), g.amt); pool -= g.paid; }
+      if (g.y === y){ g.paid = Math.min(Math.max(pool, 0), g.amt); var dC = Math.min(Math.max(poolC, 0), g.paid); poolC -= dC; poolI -= g.paid - dC; pool = poolC + poolI; }
     }
     if (giftTotal > 0 && y >= giftStart && giftPaid < giftTotal){
       var perY = (y >= 1 && giftPer2 > 0) ? giftPer2 : giftPer;
       var gpay = Math.min(perY, giftTotal - giftPaid, Math.max(pool, 0));
-      pool -= gpay; giftPaid += gpay;
+      var gdC = Math.min(Math.max(poolC, 0), gpay); poolC -= gdC; poolI -= gpay - gdC; pool = poolC + poolI; giftPaid += gpay;
     }
     if (age >= retAge){
       if (poolAtRet === null) poolAtRet = Math.max(pool, 0);
-      pool -= n('g_retmon') * 12 * Math.pow(1 + cpi, y);
+      var wd = n('g_retmon') * 12 * Math.pow(1 + cpi, y), wdC = Math.min(Math.max(poolC, 0), wd); poolC -= wdC; poolI -= wd - wdC; pool = poolC + poolI;
     }
     if (pool < 0 && !gapAge) gapAge = age;
   }
@@ -959,7 +961,7 @@ function gen(){
     + '<div class="kv"><span class="sm">投資報酬率</span><b style="font-size:22px;">' + r + '%</b></div>'
     + '<div class="kv"><span class="sm">平均餘命</span><b style="font-size:22px;">' + n('h_life') + ' 歲</b></div></div>'
     + '<div class="card" style="margin-top:14px;"><b style="font-size:22px;">內建模擬估算說明（達成率・退休累積・缺口年齡）</b><div class="sm" style="margin-top:8px; line-height:1.8;">'
-    + '可運用資產＝現金定存＋股票基金＋投資型保單＋儲蓄險現值（不含自用住宅與汽車），期初投入，每年以投資報酬率複利成長。<br>'
+    + '可運用資產＝現金定存＋股票基金＋投資型保單＋儲蓄險現值（不含自用住宅與汽車），期初投入；現金定存以 0% 利率計、不隨投資增值，其餘每年以投資報酬率複利成長。<br>'
     + '工作期間每年投入「（每月定期定額投資＋每月退休提撥）×12」：定期定額兩情境相同，退休提撥維持現況用目前、依建議用建議金額，其餘結餘視為花費；退休後停止投入與薪資。<br>'
     + '定期定額累積終值＝每月金額×12×[((1＋投資報酬率)^至退休年數−1)÷投資報酬率]，屬模擬資金池累積的一部分，非額外一筆。<br>'
     + '分年贈與：自「贈與準備起始」年度起，每年以該年度適用的贈與稅免稅額（今年度 244 萬，財政部 115 年公告；116 年起套用新額度 273 萬，財政部 2026-12-01 公告）為上限自資產池逐年提領，直至總額完成（最後一年只提餘額）；目標現值按各年提領額折現合計。<br>'
