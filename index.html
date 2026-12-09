@@ -106,6 +106,19 @@ h3.sec { font-size:26px; font-weight:900; margin:18px 0 12px; color:#cdd9f5; }
 #report .t-green{background:#e7f6ee !important;color:#177a4c !important;}
 #report .t-blue{background:#e8effd !important;color:#1d4fd7 !important;}
 #report .t-gray{background:#eceff5 !important;color:#4a5570 !important;}
+/* v25: 報告目錄與回頂端 */
+#tocOverlay { display:none; position:fixed; inset:0; z-index:5000; background:#0b1120; padding:18px 14px calc(18px + env(safe-area-inset-bottom)); overflow:auto; -webkit-overflow-scrolling:touch; }
+#tocOverlay.open { display:block; }
+.tocbox { max-width:640px; margin:0 auto; }
+.toch { color:#fff; font-size:26px; font-weight:900; margin:56px 4px 4px; }
+.tocp { color:#9fb0d8; font-size:16px; margin:0 4px 16px; }
+.tocr { display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:#fff; border:none; border-radius:16px; padding:16px 14px; margin:0 0 10px; font-size:20px; font-weight:800; color:#1b3a6b; line-height:1.35; cursor:pointer; font-family:inherit; }
+.tocr:active { background:#cdeee9; }
+.tocn { flex:0 0 auto; min-width:44px; height:44px; border-radius:50%; background:#1b3a6b; color:#fff; display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:900; }
+.tocs { display:block; font-size:14.5px; font-weight:700; color:#5b6b8c; margin-top:2px; }
+#tocClose { position:fixed; top:calc(12px + env(safe-area-inset-top)); right:14px; background:#e5484d; color:#fff; border:none; border-radius:14px; font-size:20px; font-weight:900; padding:14px 22px; z-index:5001; font-family:inherit; }
+#topBtn { display:none; position:fixed; right:14px; bottom:calc(16px + env(safe-area-inset-bottom)); z-index:4000; background:#1b3a6b; color:#fff; border:2px solid #7dd3fc; border-radius:50%; width:68px; height:68px; font-size:16px; font-weight:900; line-height:1.25; box-shadow:0 4px 14px rgba(0,0,0,.35); font-family:inherit; }
+body.show-report #topBtn.show { display:block; }
 @media print {
   body { background:#fff; }
   .noprint { display:none !important; }
@@ -152,7 +165,7 @@ html.locked body { overflow:hidden; }
 </div>
 <div class="wrap">
   <h1 class="app">理財規劃儀表板</h1>
-  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v24・2026-11-30）</span></div>
+  <div class="appsub">輸入客戶資料 → 一鍵產生圖文版報告書・資料只存在這台裝置上　<span style="color:#5b6a8f;">（v25・2026-12-09）</span></div>
 
   <div class="toolbar">
     <select class="client" id="clientSel" onchange="loadClient()"></select>
@@ -285,9 +298,17 @@ html.locked body { overflow:hidden; }
 </div>
 
 <div class="noprint" id="reportBar" style="display:none; position:sticky; top:0; background:#1b3a6b; padding:10px; text-align:center; z-index:9; border-bottom:1px solid #d9e1f0;">
+  <button class="btn" id="tocBtn" onclick="openToc()" style="background:#0f766e;">📑 目錄</button>
   <button class="btn green" id="pdfBtn" onclick="dlPDF()">存成 PDF / 列印</button>
   <button class="btn gray" onclick="document.body.classList.remove('show-report');document.getElementById('reportBar').style.display='none'">返回修改</button>
 </div>
+<div class="noprint" id="tocOverlay"><div class="tocbox">
+  <button id="tocClose" onclick="closeToc()">✕ 關閉目錄</button>
+  <div class="toch">📑 報告目錄</div>
+  <div class="tocp">點一條，直接跳到那一頁，不用一直滑</div>
+  <div id="tocList"></div>
+</div></div>
+<button class="noprint" id="topBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})">回<br>頂端</button>
 <div id="report"></div>
 <script>
 var FIELDS = ['c_name','c_date','c_advisor','c_ver','m1_name','m1_age','m1_job','m1_inc','m1_risk','m1_share','m2_name','m2_age','m2_job','m2_inc','m2_risk','m2_share','k1_name','k1_age','k1_stage','k1_yrs','k2_name','k2_age','k2_stage','k2_yrs','i_1','i_2','i_3','e_live','e_travel','e_mort','e_ins','e_tax','a_cash','a_stock','a_ilp','a_save','a_house','a_other','l_mort','l_mortpay','a_tw','p_life1','p_life2','p_ready','p_monthly','p_edu','p_funeral','p_years','g_em','g_edu1pv','g_edu1','g_edu2pv','g_edu2','g_retage','g_retmon','g_ret','g_travpv','g_trav','g_giftpv','g_gift','g_giftfree','g_giftfree2','g_estfree','g_giftyrs_need','g_giftyrs','g_pmnow','g_pmnew','i_dca','i_dcafv','h_cpi','h_ror','h_life'];
@@ -987,6 +1008,35 @@ function gen(){
   window.scrollTo(0, 0);
   prepPDF();
 }
+
+// v25: 報告目錄 + 回頂端
+function openToc(){
+  var pages = document.querySelectorAll('#report .page');
+  var h = '';
+  for (var i = 0; i < pages.length; i++){
+    var pill = pages[i].querySelector('.pill');
+    var h1 = pages[i].querySelector('h1');
+    var t = h1 ? h1.textContent.trim() : (pill ? pill.textContent.trim() : ('第 ' + (i+1) + ' 頁'));
+    var s = (pill && h1) ? pill.textContent.trim() : '';
+    h += '<button class="tocr" onclick="tocGo(' + i + ')"><span class="tocn">' + (i+1) + '</span><span>' + t + (s ? '<span class="tocs">' + s + '</span>' : '') + '</span></button>';
+  }
+  document.getElementById('tocList').innerHTML = h;
+  document.getElementById('tocOverlay').classList.add('open');
+}
+function closeToc(){ document.getElementById('tocOverlay').classList.remove('open'); }
+function tocGo(i){
+  var p = document.querySelectorAll('#report .page')[i];
+  closeToc();
+  if (!p) return;
+  var y = p.getBoundingClientRect().top + window.pageYOffset - 70;
+  window.scrollTo({top: y, behavior: 'smooth'});
+  p.style.outline = '3px solid #f59e0b'; p.style.outlineOffset = '-3px';
+  setTimeout(function(){ p.style.outline = 'none'; }, 1600);
+}
+window.addEventListener('scroll', function(){
+  var b = document.getElementById('topBtn');
+  if (b) b.classList.toggle('show', window.pageYOffset > 600);
+}, {passive: true});
 
 // passcode lock + encryption at rest
 var LOCK_KEY = 'fp_lock_v1'; // legacy v5 hash record, upgraded on first unlock
